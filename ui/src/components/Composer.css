@@ -1,0 +1,189 @@
+.composer {
+  padding: 8px max(16px, calc((100% - var(--chat-width)) / 2)) 14px;
+}
+
+.composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* The text field, with the emoji button inside it on the right (at the bottom when it grows). */
+.composer-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface);
+}
+.composer-input {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  max-height: 200px;
+  border: 0;
+  border-radius: 20px;
+  padding: 10px 4px 10px 16px;
+  background: transparent;
+  outline: none;
+  line-height: 20px;
+}
+.composer-field .emoji-button {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: 4px 6px 4px 0;
+  color: var(--text-secondary);
+}
+
+.send-button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.attach-button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  color: var(--text-secondary);
+}
+
+.composer {
+  position: relative;
+}
+.composer-mode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding: 6px 6px 6px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-secondary);
+}
+.composer-mode-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.composer-mode-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.composer-mode-quote {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachments {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 0 0 8px;
+}
+.attachment {
+  position: relative;
+  flex: none;
+  width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 12px;
+}
+.attachment img,
+.attachment-icon {
+  width: 100%;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-strong);
+}
+.attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment-size {
+  color: var(--text-secondary);
+}
+.attachment-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+}
+.drop-hint {
+  position: absolute;
+  inset: auto 16px calc(100% + 8px);
+  padding: 24px;
+  border: 2px dashed var(--accent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--canvas) 85%, var(--accent));
+  text-align: center;
+  font-weight: 600;
+  pointer-events: none;
+}
+.send-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.composer-error {
+  font-size: 13px;
+  padding: 0 4px 6px;
+}
+
+.composer-warning {
+  margin: 0 0 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--critical);
+  font-size: 13px;
+  font-weight: 500;
+}
+.format-toggle {
+  font-size: 14px;
+  font-weight: 600;
+}
+/* "GIF" in a small outlined tag, centred in the button like the other icons. */
+.gif-mark {
+  display: block;
+  padding: 3px 4px;
+  border: 1.75px solid currentColor;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+.format-toggle.active,
+.emoji-button.active,
+.gif-button.active {
+  color: var(--accent);
+}

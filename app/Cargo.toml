@@ -1,0 +1,70 @@
+[package]
+name = "omnia"
+description = "omnia for Windows, macOS, and Linux: every chat network in one inbox"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "omnia_app"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+omnia-core.workspace = true
+omnia-os = { path = "../os" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+tauri = { version = "2.12", features = ["tray-icon", "image-png"] }
+tauri-plugin-updater = "2.14"
+tauri-plugin-process = "2.4"
+tauri-plugin-single-instance = { version = "2.5", features = ["deep-link"] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-autostart = "2.7"
+url = "2"
+tauri-plugin-deep-link = "2"
+dirs = "7"
+
+# The web view's own crates (the versions Tauri uses), to bring the window back when its page process dies.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+
+# Text and image clipboard sync on Windows and macOS (the page may be hidden).
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+arboard = { version = "3", default-features = false, features = ["image-data"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+
+# The local HTTP server videos and audio play from (`stream_http`): WebKitGTK and WKWebView don't stream custom schemes cleanly.
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+futures-util = "0.3"
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "2.0"
+# The clipboard as text, image, or file URIs (`commands::clipboard_text`, `relay`).
+gtk = "0.18"
+gdk-pixbuf = "0.18"
+# Closing the old AppImage's inherited descriptors before the restart (`updates::relaunch_appimage`).
+libc = "0.2"
+
+[dev-dependencies]
+# `tauri::test::mock_app`, for `stream_http`'s tests.
+tauri = { version = "2.12", features = ["tray-icon", "image-png", "test"] }
+
+[features]
+# Development only (never in a release): sign in to the throwaway test Synapse named by `$OMNIA_TEST_HOMESERVER` and
+# `$OMNIA_TEST_SERVER_NAME` instead of omnia's server. `tools/test-server/run.py --hold` prints both.
+test-server = ["omnia-core/test-server"]

@@ -1,0 +1,106 @@
+.rail {
+  width: var(--views);
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 0 12px;
+  background: var(--canvas);
+  border-right: 1px solid var(--divider);
+}
+
+/* macOS: the traffic lights sit over the rail's top, so it starts below them; the strip above is the window's drag area. */
+.macos .rail {
+  position: relative;
+  padding-top: 38px;
+}
+.rail-drag {
+  display: none;
+}
+.macos .rail-drag {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 34px;
+}
+
+.rail-logo {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+}
+
+.rail-item {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+}
+.rail-item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.rail-item.selected {
+  background: var(--selected);
+  color: var(--text);
+}
+
+.rail-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  border: 2px solid var(--canvas);
+  background: var(--badge);
+  color: var(--on-accent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* The views and networks scroll; Accounts and Settings stay at the bottom. */
+.rail-scroll {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-top: 3px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.rail-bottom {
+  flex: none;
+  padding-top: 8px;
+  border-top: 1px solid var(--divider);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.rail-divider {
+  width: 28px;
+  height: 1px;
+  margin: 6px 0;
+  background: var(--divider);
+}

@@ -1,0 +1,61 @@
+/* A VS Code colour theme (lib/vscode-theme.ts `themeTokens`): the tokens only a theme sets, used while one is selected
+   (the `vscode-theme` class on the root). The shared tokens (canvas, text, accent, ...) are overridden directly. */
+
+.vscode-theme .rail,
+.vscode-theme .inbox-list {
+  background: var(--sidebar);
+}
+.vscode-theme ::placeholder {
+  color: var(--placeholder);
+}
+.vscode-theme ::selection {
+  background: var(--text-selection);
+}
+.vscode-theme input,
+.vscode-theme textarea,
+.vscode-theme [contenteditable] {
+  caret-color: var(--caret);
+}
+:root.vscode-theme:not(.macos) ::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+}
+.vscode-theme .field {
+  border-color: var(--input-border);
+}
+.vscode-theme .field:focus {
+  border-color: var(--caret);
+}
+.vscode-theme .button:not(.quiet):not(.secondary) {
+  background: var(--button);
+  color: var(--on-button);
+}
+.vscode-theme .button:not(.quiet):not(.secondary):hover {
+  background: var(--button-hover);
+}
+.vscode-theme .button:not(.quiet):not(.secondary):active {
+  background: var(--button-pressed);
+}
+.vscode-theme .room-badge,
+.vscode-theme .rail-badge,
+.vscode-theme .pinned-badge {
+  color: var(--on-badge);
+}
+.vscode-theme .bubble:not(.own) a {
+  color: var(--link);
+}
+/* Code blocks (highlighted by lib/highlight.ts). */
+.vscode-theme .rich-text pre {
+  background: var(--code-bg);
+  color: var(--code-text);
+  border: 1px solid var(--border);
+}
+/* Search hits (the global search's and a chat's own), and the message jumped to. */
+.vscode-theme .search-row mark,
+.vscode-theme .chat-search-row mark {
+  background: var(--find-highlight);
+  color: var(--find-highlight-text);
+  border-radius: 2px;
+}
+.vscode-theme .message.focused .bubble {
+  outline-color: var(--find-match);
+}

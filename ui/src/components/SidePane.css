@@ -1,0 +1,789 @@
+/* The chat and its third pane side by side; under ~1000 px the pane covers the timeline. */
+.chat-with-pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+.chat-with-pane > .timeline {
+  min-width: 0;
+}
+
+.side-pane {
+  width: 340px;
+  flex: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--divider);
+  background: var(--canvas);
+}
+/* macOS: when the pane covers the whole window (under ~460 px) its header is under the traffic lights. */
+@media (max-width: 460px) {
+  .macos .side-pane .side-header {
+    padding-left: 84px;
+  }
+}
+@media (max-width: 1000px) {
+  .side-pane {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 6;
+    width: min(380px, 100%);
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
+  }
+}
+
+.side-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid var(--divider);
+}
+.side-title {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.side-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.details-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.details-name {
+  margin: 8px 0 0;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.details-sub {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.details-sub.copyable {
+  cursor: pointer;
+}
+.details-sub.copyable:hover {
+  text-decoration: underline;
+}
+/* Mute, Search and Open in <app>, under a bridged chat's name. */
+.details-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.details-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 72px;
+  padding: 8px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 12px;
+  color: inherit;
+}
+.details-action:hover {
+  background: var(--hover);
+}
+.details-topic {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Grouped rows, as in Settings: a thin border, and a line between rows. */
+.pane-card {
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.pane-card > :not(:first-child) {
+  border-top: 1px solid var(--divider);
+}
+.pane-card > .pane-heading + :not(:first-child) {
+  border-top: 0;
+}
+.pane-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.pane-row > span:first-child {
+  flex: 1;
+}
+button.pane-row:hover {
+  background: var(--hover);
+}
+.pane-row.danger {
+  color: var(--critical);
+}
+.pane-row-sub {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.pane-row-value {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.user-id {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.pane-select {
+  max-width: 60%;
+  height: 30px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  appearance: none;
+  background: var(--surface-strong)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%238a919b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 9px center;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.pane-select:hover {
+  border-color: var(--text-secondary);
+}
+.pane-select option {
+  background: var(--surface-strong);
+  color: var(--text);
+}
+.pane-heading {
+  margin: 0;
+  padding: 12px 14px 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.settings {
+  padding-bottom: 8px;
+}
+.settings-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 14px;
+}
+.settings-line .field {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+}
+.settings-line .button {
+  padding: 9px 16px;
+}
+.pane-actions {
+  display: flex;
+  justify-content: center;
+}
+.pane-error {
+  padding: 8px 14px;
+}
+.pane-note {
+  padding: 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Members */
+.members {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+.pane-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 4px 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+}
+.pane-search-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+}
+.member {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+}
+.member:hover {
+  background: var(--hover);
+}
+.member.bot {
+  opacity: 0.7;
+}
+.member-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.member-role {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* Pinned, threads, polls, media */
+.pane-list {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+.pane-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 10px;
+}
+.pane-item.thread-item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.pane-item:hover {
+  background: var(--hover);
+}
+.pane-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.pane-item-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+.pane-item-time {
+  font-weight: 400;
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin-left: 4px;
+}
+.pane-item-text {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.pane-item-sub {
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.pane-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 4px 4px 8px;
+}
+.pane-tabs button {
+  flex: 1;
+  padding: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 13px;
+}
+.pane-tabs button.on {
+  background: var(--selected);
+}
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.media-tile {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.media-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.media-tile.blurred img {
+  filter: blur(14px);
+}
+.play-mark.small {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+
+/* The thread pane */
+.thread-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.thread-pane .timeline-items {
+  padding: 8px 10px;
+}
+.thread-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--divider);
+}
+.thread-composer .field {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  max-height: 120px;
+}
+.thread-composer .button {
+  padding: 9px 16px;
+}
+.thread-open {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.thread-open:hover {
+  color: var(--accent);
+}
+
+/* The pinned banner under the chat header */
+.pinned-banner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 16px;
+  border-bottom: 1px solid var(--divider);
+  background: var(--surface);
+}
+.pinned-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: var(--accent);
+}
+.pinned-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pinned-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.pinned-line {
+  color: var(--text);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The chat title as a button: sized to its contents so blank space in the header drags the window instead of opening details. */
+.chat-title-button {
+  flex: 0 1 auto;
+  margin-right: auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.chat-title-button:hover .chat-title {
+  text-decoration: underline;
+}
+
+/* NSFW mode: photos, videos and stickers blurred until shown */
+.picture.blurred img {
+  filter: blur(28px);
+}
+.picture.blurred .picture-missing {
+  filter: blur(4px);
+}
+.show-media {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* A Telegram post's comments, drawn as a chat like Telegram's comments. */
+.comments-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.comments-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 14px;
+  border-bottom: 1px solid var(--divider);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.comments-head > span {
+  flex: 1;
+}
+.comments-head .icon-button.active {
+  color: var(--accent);
+}
+.comments-scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 10px 12px;
+}
+.comment-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding-right: 32px;
+}
+.comment-avatar {
+  flex: none;
+  width: 32px;
+}
+.comment-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px 12px;
+  border-radius: var(--radius-bubble);
+  background: var(--bubble-other);
+  color: var(--on-bubble-other);
+}
+.comment-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.comment-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.comment-post-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 12;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.comment-time {
+  align-self: flex-end;
+  font-size: 11px;
+  opacity: 0.7;
+}
+/* "Discussion started" and the day dividers: centred pills. */
+.comment-notice-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+.comment-notice {
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+.comment-quote {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: none;
+  border-left: 3px solid var(--quote);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--quote) 14%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.comment-quote:disabled {
+  cursor: default;
+}
+.comment-quote-name {
+  color: var(--quote);
+  font-size: 12px;
+  font-weight: 600;
+}
+.comment-quote-name,
+.comment-quote-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.comment-picture {
+  display: block;
+  max-width: min(100%, 260px);
+  max-height: 320px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.comment-picture.sticker {
+  max-width: 160px;
+  max-height: 160px;
+}
+.comment-video {
+  position: relative;
+  align-self: flex-start;
+}
+.comment-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.5);
+  color: #fff;
+  cursor: pointer;
+}
+.comment-duration {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.5);
+  color: #fff;
+  font-size: 11px;
+}
+.comment-media-label {
+  align-self: flex-start;
+}
+.comment-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 240px;
+  padding: 2px 6px 2px 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.comment-file-icon,
+.comment-voice-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+.comment-file-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.comment-file-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.comment-file-details,
+.comment-voice-time {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.comment-voice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 200px;
+}
+.comment-voice-seek {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.comment-reactions {
+  margin-top: 0;
+}
+.comment-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.comment-link {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 12px;
+  background: var(--surface);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.comment-link:hover {
+  background: var(--hover);
+}
+.comment-link-text {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.comment-link-url {
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.comment-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--divider);
+}
+.comment-send-failed {
+  color: var(--critical);
+  font-size: 12px;
+}
+.comment-replying {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+}
+.comment-replying .comment-quote {
+  flex: 1;
+  color: var(--text);
+}
+.comment-field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.comment-field-row .field {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  max-height: 120px;
+  border-radius: 20px;
+}
+.comment-field-row .send:not(:disabled) {
+  color: var(--accent);
+}

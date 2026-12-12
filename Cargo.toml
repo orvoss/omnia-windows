@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["core", "os", "app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+repository = "https://github.com/orvoss/omnia-windows"
+
+[workspace.dependencies]
+omnia-core = { path = "core" }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }
+tracing = "0.1"
+
+[profile.release]
+# Small and fast: the installer and memory use are part of the point of this app.
+codegen-units = 1
+lto = "thin"
+opt-level = 3
+strip = true
+panic = "unwind"
+
+[profile.dev.package."*"]
+# The SDK's crypto and SQLite are painfully slow unoptimised.
+opt-level = 2

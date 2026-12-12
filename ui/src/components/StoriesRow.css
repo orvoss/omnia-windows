@@ -1,0 +1,46 @@
+.stories {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--divider);
+}
+
+.story {
+  flex: none;
+  width: 76px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.story:hover {
+  background: var(--hover);
+}
+.story-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.story-ring {
+  position: absolute;
+  inset: 0;
+}
+.story-name {
+  max-width: 100%;
+  padding: 0 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.story-name.seen {
+  color: var(--text-secondary);
+}

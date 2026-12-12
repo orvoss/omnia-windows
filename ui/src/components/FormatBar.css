@@ -1,0 +1,36 @@
+.format-bar {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 6px 48px;
+}
+.format-button {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.format-button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.format-button.bold {
+  font-weight: 700;
+}
+.format-button.italic {
+  font-style: italic;
+}
+.format-button.strike {
+  text-decoration: line-through;
+}
+.format-button.code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+}
+.format-button.link {
+  text-decoration: underline;
+  font-size: 13px;
+}

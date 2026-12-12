@@ -1,0 +1,132 @@
+/* The contact card in the side pane (where chat details goes). */
+.contact-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.contact-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.contact-header h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+}
+.contact-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  text-align: center;
+}
+.contact-name {
+  margin: 8px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.contact-phone {
+  color: var(--text-secondary);
+}
+.contact-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.contact-section {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.contact-card .picker-list.contact-chats {
+  min-height: 0;
+  flex: none;
+}
+.contact-chat {
+  display: flex;
+  align-items: center;
+}
+.contact-chat .picker-row {
+  flex: 1;
+  min-width: 0;
+}
+.contact-chat-badges {
+  display: flex;
+  flex: none;
+}
+.contact-chat-name {
+  color: var(--text-secondary);
+}
+.contact-add {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.contact-footer {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* The People view's filter box above the list. */
+.people-filter {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 8px;
+  padding: 0 12px;
+  border-radius: 20px;
+  background: var(--surface-strong);
+  color: var(--text-secondary);
+}
+.people-filter input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  padding: 8px 0;
+  font: inherit;
+}
+
+/* The bar of network tabs under the chat header, for a person with two or more chats. */
+.chat-tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 5px 16px;
+  border-bottom: 1px solid var(--divider);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chat-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.chat-tab:hover {
+  background: var(--hover);
+}
+.chat-tab.current {
+  background: var(--text);
+  color: var(--canvas);
+}

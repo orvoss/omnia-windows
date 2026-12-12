@@ -1,0 +1,18 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "omnia",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 420,
+        "minHeight": 500,
+        "center": true,
+        "visible": false,
+        "dragDropEnabled": false,
+        "transparent": true
+      }
+    ]
+  }
+}

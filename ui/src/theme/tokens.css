@@ -1,0 +1,69 @@
+/* omnia's colours, from omnia-android's OmniaColors.kt (Element's Compound tokens with a purple accent and, in dark
+   mode, a violet-tinted near-black canvas with surfaces of the same hue: `OmniaDark`) and ColorAliases.kt (bubble
+   colours). lib/appearance.ts overrides them with the colours picked in Settings (the synced `appearance`). */
+
+:root {
+  color-scheme: dark;
+  --canvas: #0b0b10; /* OmniaDark.canvas */
+  --surface: #1b1b23; /* bgSubtleSecondary, OmniaDark.surface */
+  --surface-strong: #24242d; /* bgSubtlePrimary, OmniaDark.raised */
+  --hover: rgba(255, 255, 255, 0.06);
+  --selected: #22006b; /* bgAccentSelected */
+  --text: #ebeef2; /* textPrimary */
+  --text-secondary: #808994; /* textSecondary */
+  --divider: rgba(235, 238, 242, 0.08); /* thin dividers from the text */
+  --border: #656c76;
+  --accent: #9171f9; /* bgAccentRest, purple 900 */
+  --accent-hover: #9e87fc;
+  --accent-pressed: #ad9cfe;
+  --on-accent: #ffffff;
+  --badge: #9171f9;
+  --critical: #fd3e3c;
+  --warning: #f5a524;
+  --success: #129a78; /* iconSuccessPrimary */
+  --bubble-own: #7849ec; /* messageFromMeBackground, purple 800 */
+  --on-bubble-own: #ffffff;
+  --bubble-other: #25252f; /* messageFromOtherBackground, tinted like the dark surfaces */
+  --on-bubble-other: #ebeef2;
+
+  /* Fallback stack for engines without COLRv1 support (notably WKWebView on macOS, which falls back to Apple Color Emoji). */
+  --font: "Google Sans Text", "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif;
+  --avatar: 46px;
+  --radius-bubble: 20px;
+  --radius-joined: 6px; /* the corners where a group's bubbles meet */
+  --views: 64px; /* the rail of views */
+  --chat-width: 960px; /* the most the messages and the message box take on a wide window */
+  --rail: 340px; /* the chat list */
+}
+
+/* Where COLRv1 is supported (WebView2 / Chromium), put the bundled Noto Color Emoji first: its unicode-range
+   (theme/emoji-font.css) is emoji only, and a text font's own black and white ❤ or ☀ must not win over the colour one. */
+@supports font-tech(color-COLRv1) {
+  :root {
+    --font: "Noto Color Emoji", "Google Sans Text", "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+}
+
+/* Light: set by lib/appearance.ts from the theme picked (or the computer's). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --surface: #f0f2f5;
+  --surface-strong: #e1e6ec;
+  --hover: rgba(0, 0, 0, 0.05);
+  --selected: rgba(56, 26, 255, 0.07);
+  --text: #1b1d22;
+  --text-secondary: #656d77;
+  --divider: rgba(27, 29, 34, 0.08);
+  --border: #818a95;
+  --accent: #7a47f1;
+  --accent-hover: #6b37de;
+  --accent-pressed: #5d26cd;
+  --badge: #7a47f1;
+  --critical: #d51928;
+  --warning: #b45309;
+  --success: #007a61;
+  --bubble-own: #7a47f1;
+  --bubble-other: #f0f2f5;
+  --on-bubble-other: #1b1d22;
+}

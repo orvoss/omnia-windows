@@ -1,0 +1,88 @@
+.dialog.chat-theme-dialog {
+  width: min(420px, calc(100% - 32px));
+}
+.chat-theme-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.chat-theme-dialog .chip {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--divider);
+  background: transparent;
+  font-weight: 500;
+}
+.chat-theme-dialog .chip.selected {
+  border: 2px solid var(--text);
+  padding: 0 13px;
+}
+.chat-theme-dialog .swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--divider);
+  padding: 0;
+  flex: none;
+}
+.chat-theme-dialog .swatch.selected {
+  border: 3px solid var(--text);
+  box-shadow: inset 0 0 0 2px var(--canvas);
+}
+
+.chat-theme-custom,
+.chat-theme-dim {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+.chat-theme-custom > label,
+.chat-theme-dim > label {
+  font-weight: 500;
+}
+.chat-theme-custom-row,
+.chat-theme-dim-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chat-theme-custom-swatch {
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: transparent;
+  flex: none;
+  cursor: pointer;
+}
+.chat-theme-custom-hex {
+  width: 96px;
+  height: 32px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-transform: uppercase;
+}
+.chat-theme-custom-hex[aria-invalid="true"] {
+  border-color: var(--critical);
+}
+.chat-theme-hint {
+  color: var(--critical);
+}
+.chat-theme-dim-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+.chat-theme-dim-row output {
+  min-width: 3.5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

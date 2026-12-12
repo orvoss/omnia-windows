@@ -1,0 +1,17 @@
+/* The popover under a message's React button: the favourite reactions, or the emoji picker. */
+.react-popover {
+  position: fixed;
+  z-index: 60;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface-strong);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+.react-popover.picking {
+  width: min(372px, calc(100vw - 16px));
+  padding: 10px;
+}
+.react-popover-row {
+  display: flex;
+  gap: 2px;
+}

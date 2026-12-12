@@ -1,0 +1,154 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* The shell never bounces (macOS's WKWebView rubber-bands the whole page otherwise); lists inside still scroll. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font: 14px/1.4 var(--font);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* A ring on what the keyboard has reached (Tab), not on clicks; a component's own focus style wins (no specificity). */
+:where(button, a, select, summary, [tabindex], [role="button"], [role="tab"], input[type="checkbox"], input[type="radio"], input[type="range"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button {
+  cursor: pointer;
+}
+
+.selectable {
+  user-select: text;
+}
+
+.button {
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 20px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.button:hover {
+  background: var(--accent-hover);
+}
+.button:active {
+  background: var(--accent-pressed);
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.button.quiet {
+  background: transparent;
+  color: var(--accent);
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: transparent;
+  outline: none;
+}
+.field:focus {
+  border-color: var(--accent);
+}
+
+.error {
+  color: var(--critical);
+}
+
+/* Thin scrollbars on Windows and Linux; macOS keeps its own overlay scrollbars, which hide until used. */
+:root:not(.macos) ::-webkit-scrollbar {
+  width: 8px;
+}
+:root:not(.macos) ::-webkit-scrollbar-thumb {
+  background: var(--surface-strong);
+  border-radius: 4px;
+}
+
+/* Windows 11: the window is transparent with Mica behind it (app/src/desktop.rs `apply_mica`), which shows through
+   the rail of views, tinted with the background; everything else stays opaque. Only the screens and panes are made
+   opaque here: the menus' and dialogs' backdrops (also children of #root and .inbox) must stay see-through, or a
+   right-click covers the whole app in the background colour. */
+.mica body {
+  background: transparent;
+}
+.mica #root > :not(.inbox, .dialog-backdrop),
+.mica .inbox-list,
+.mica .inbox > .inbox-chat {
+  background: var(--canvas);
+}
+.mica .rail {
+  background: color-mix(in srgb, var(--canvas) 45%, transparent);
+}
+
+/* macOS: the same with the sidebar's vibrancy (NSVisualEffectView, app/src/desktop.rs) behind the rail of views, and a
+   faint tint of it through the chat list. The chat, dialogs and the sign-in screens stay opaque. */
+.vibrancy body {
+  background: transparent;
+}
+.vibrancy #root > :not(.inbox, .dialog-backdrop),
+.vibrancy .inbox > .inbox-chat {
+  background: var(--canvas);
+}
+.vibrancy .rail {
+  background: color-mix(in srgb, var(--canvas) 35%, transparent);
+}
+.vibrancy .inbox-list {
+  background: color-mix(in srgb, var(--canvas) 88%, transparent);
+}
+
+/* macOS: the title bar is part of the window (an overlay title bar with the traffic lights at the top left, ~12–78 px
+   across and 12–26 px down). Screens without their own drag area get this strip along the top to move the window. */
+.mac-titlebar {
+  display: none;
+}
+.macos .mac-titlebar {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  z-index: 1;
+}
+
+/* The gradient O (the app icon's art, on white), clipped round like the phone's sign-in logo. */
+.omnia-logo {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  align-self: center;
+  user-select: none;
+  -webkit-user-drag: none;
+}

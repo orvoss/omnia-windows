@@ -1,0 +1,67 @@
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.6);
+  display: grid;
+  place-items: center;
+}
+/* macOS: the traffic lights sit over the window's top left, so a dialog in a short or narrow window stays below them. */
+.macos .dialog-backdrop {
+  box-sizing: border-box;
+  padding-top: 28px;
+}
+
+.dialog {
+  width: min(440px, calc(100% - 48px));
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dialog h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.dialog p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.dialog .error {
+  color: var(--critical);
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Verifying with another device: the seven emoji, as on the phone. */
+.verify-emojis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px 8px;
+  margin: 8px 0;
+}
+.verify-emoji {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.verify-symbol {
+  font-size: 34px;
+  line-height: 1.1;
+}
+.verify-name {
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+.dialog-buttons .recovery-other {
+  margin-right: auto;
+}

@@ -1,0 +1,46 @@
+.avatar-wrap {
+  flex: none;
+  position: relative;
+}
+
+.avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 600;
+}
+.avatar.folder {
+  background: var(--surface-strong);
+  color: var(--text-secondary);
+}
+
+/* The badge sits a little outside the circle, like Beeper's. */
+.avatar-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: flex;
+}
+
+.avatar-badge.many > * + * {
+  margin-left: -8px;
+}
+
+.avatar {
+  position: relative;
+  overflow: hidden;
+}
+.avatar-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+.avatar-photo.shown {
+  opacity: 1;
+}

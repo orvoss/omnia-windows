@@ -1,0 +1,35 @@
+/* The audio player's playback speed pill and its "Couldn't play" fallback (the rest of the player is in Timeline.css). */
+.audio-speed {
+  flex: none;
+  min-width: 34px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.25);
+  color: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.audio-speed:hover {
+  background: rgba(127, 127, 127, 0.4);
+}
+.audio-failed {
+  justify-content: space-between;
+}
+.audio-failed-text {
+  font-size: 13px;
+  opacity: 0.8;
+}
+.audio-open {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(127, 127, 127, 0.25);
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.audio-open:hover {
+  background: rgba(127, 127, 127, 0.4);
+}

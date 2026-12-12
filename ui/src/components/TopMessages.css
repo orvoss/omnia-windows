@@ -1,0 +1,91 @@
+.top-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+/* macOS: below the traffic lights. */
+.macos .top-backdrop {
+  box-sizing: border-box;
+  padding-top: 28px;
+}
+.top-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(720px, calc(100vh - 48px));
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 6px;
+}
+.top-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.top-periods {
+  display: flex;
+  gap: 8px;
+  padding: 6px 16px;
+}
+.top-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  padding: 0 16px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.top-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0 8px;
+}
+.top-none {
+  padding: 16px;
+  color: var(--text-secondary);
+}
+.top-row {
+  padding: 10px 16px;
+}
+.top-row.clickable {
+  cursor: pointer;
+}
+.top-row.clickable:hover {
+  background: var(--hover);
+}
+.top-row-head,
+.top-row-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.top-sender {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top-date,
+.top-reactions {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.top-preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 2px 0;
+}

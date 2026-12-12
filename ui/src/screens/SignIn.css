@@ -1,0 +1,51 @@
+.sign-in {
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.sign-in-card {
+  width: min(360px, calc(100% - 48px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sign-in-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.sign-in-card label input {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.sign-in-hint {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+}
+
+.sign-in-card .error {
+  margin: 0;
+}
+
+.wordmark {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #b18cff, #7849ec 55%, #4f2bd0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* macOS: nothing sits in the strip under the traffic lights, which is the window's drag area there (`.mac-titlebar`), so
+   it can't take a click meant for a control. */
+.macos .sign-in {
+  box-sizing: border-box;
+  padding-top: 28px;
+}

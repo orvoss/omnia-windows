@@ -1,0 +1,85 @@
+.media-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: rgba(0, 0, 0, 0.94);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+}
+.viewer-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
+}
+/* macOS: keep the sender name clear of the overlay traffic lights. */
+.macos .viewer-top {
+  padding-left: 84px;
+}
+.viewer-who {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.viewer-name {
+  font-weight: 600;
+}
+.viewer-time {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.viewer-button,
+.viewer-step {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+}
+.viewer-button:hover,
+.viewer-step:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.viewer-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.viewer-image,
+.viewer-video {
+  max-width: calc(100vw - 120px);
+  max-height: calc(100vh - 140px);
+  object-fit: contain;
+  user-select: none;
+  touch-action: none;
+}
+.viewer-image {
+  transition: transform 0.08s ease-out;
+}
+.viewer-step {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.viewer-step.previous {
+  left: 16px;
+}
+.viewer-step.next {
+  right: 16px;
+}
+.viewer-caption {
+  padding: 10px 24px 18px;
+  text-align: center;
+  max-height: 20vh;
+  overflow-y: auto;
+}

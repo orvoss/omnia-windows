@@ -1,0 +1,261 @@
+# Builds omnia for Windows (NSIS installer and MSI), Linux (deb and AppImage), and macOS Apple Silicon (.dmg and
+# signed updater .app.tar.gz) on every push to main, runs the core's and the UI's tests, and publishes the builds as
+# a GitHub pre-release (tag debug-<run number>) with the updater's latest.json, keeping the newest 5.
+#
+# Secrets: TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD, and optionally OMNIA_FAILURE_WEBHOOK.
+name: omnia build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+  # The build's version: debug builds are 0.1.0-<run>, numeric so the MSI accepts it, and newer than every earlier one.
+  OMNIA_VERSION: 0.1.0-${{ github.run_number }}
+
+jobs:
+  linux:
+    name: Tests and Linux build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: omnia-build-linux-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/powershell /usr/share/swift
+          df -h /
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install WebKitGTK and friends
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install npm packages
+        run: npx -y npm@11 ci
+      - name: Core tests
+        run: cargo test -p omnia-core -p omnia-os
+      - name: UI tests
+        run: npm test
+      - name: Build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --no-bundle --config "{\"version\":\"$OMNIA_VERSION\"}"
+      - name: Gather the AppImage's GStreamer plugins
+        run: .github/omnia/gstreamer-plugins.sh
+      - name: Bundle
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: npx tauri bundle --bundles deb,appimage --config "{\"version\":\"$OMNIA_VERSION\"}"
+      - name: Collect the builds
+        run: |
+          mkdir -p out
+          bundle="target/release/bundle"
+          cp "$bundle"/deb/*.deb "out/omnia-$OMNIA_VERSION-amd64.deb"
+          cp "$bundle"/appimage/*.AppImage "out/omnia-$OMNIA_VERSION-amd64.AppImage"
+          cp "$bundle"/appimage/*.AppImage.sig "out/omnia-$OMNIA_VERSION-amd64.AppImage.sig"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: out/
+          retention-days: 1
+
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    concurrency:
+      group: omnia-build-windows-${{ github.ref }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install npm packages
+        run: npx -y npm@11 ci
+      - name: Toast and badge tests
+        run: cargo test -p omnia-os
+      - name: Build
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --bundles nsis,msi --config "{\"version\":\"$OMNIA_VERSION\"}"
+      - name: Collect the builds
+        shell: bash
+        run: |
+          mkdir -p out
+          cp target/release/bundle/nsis/*-setup.exe "out/omnia-$OMNIA_VERSION-windows-setup.exe"
+          cp target/release/bundle/nsis/*-setup.exe.sig "out/omnia-$OMNIA_VERSION-windows-setup.exe.sig"
+          if ls target/release/bundle/msi/*.msi >/dev/null 2>&1; then
+            cp target/release/bundle/msi/*.msi "out/omnia-$OMNIA_VERSION-windows.msi"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: out/
+          retention-days: 1
+
+  macos:
+    name: macOS build
+    runs-on: macos-latest
+    concurrency:
+      group: omnia-build-macos-${{ github.ref }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install npm packages
+        run: npx -y npm@11 ci
+      - name: macOS OS crate tests
+        run: cargo test -p omnia-os
+      - name: Build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --target aarch64-apple-darwin --bundles app --config "{\"version\":\"$OMNIA_VERSION\"}"
+      - name: Collect updater build and package DMG
+        run: |
+          mkdir -p out
+          bundle="target/aarch64-apple-darwin/release/bundle"
+          cp "$bundle"/macos/*.app.tar.gz "out/omnia-$OMNIA_VERSION-macos-aarch64.app.tar.gz"
+          cp "$bundle"/macos/*.app.tar.gz.sig "out/omnia-$OMNIA_VERSION-macos-aarch64.app.tar.gz.sig"
+          if npx tauri bundle --target aarch64-apple-darwin --bundles dmg \
+            --config "{\"version\":\"$OMNIA_VERSION\",\"bundle\":{\"createUpdaterArtifacts\":false}}"; then
+            cp "$bundle"/dmg/*.dmg "out/omnia-$OMNIA_VERSION-macos-aarch64.dmg"
+          else
+            echo "::warning::.dmg bundling failed; continuing with the signed updater .app.tar.gz."
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos
+          path: out/
+          retention-days: 1
+
+  publish:
+    name: Publish pre-release
+    needs: [ linux, windows, macos ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    concurrency:
+      group: omnia-publish-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: debug-${{ github.run_number }}
+          HEAD_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          platforms='{}'
+          add() {
+            [ -f "out/$2" ] || return 0
+            platforms="$(jq --arg p "$1" --arg url "$base/$2" --rawfile sig "out/$2.sig" \
+              '. + {($p): {url: $url, signature: $sig}}' <<<"$platforms")"
+          }
+          add windows-x86_64 "omnia-$OMNIA_VERSION-windows-setup.exe"
+          add linux-x86_64 "omnia-$OMNIA_VERSION-amd64.AppImage"
+          add darwin-aarch64 "omnia-$OMNIA_VERSION-macos-aarch64.app.tar.gz"
+          printf '%s\n' "${HEAD_MESSAGE:-Build of $GITHUB_SHA}" > notes.md
+          jq -n --arg version "$OMNIA_VERSION" --rawfile notes notes.md --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --argjson platforms "$platforms" '{$version, $notes, pub_date: $date, $platforms}' > out/latest.json
+          rm -f out/*.sig
+          printf '\nCommit %s. Debug build: Windows (setup.exe, or .msi), Linux (.deb or .AppImage), and macOS Apple Silicon (.dmg).\nSource: https://github.com/%s (AGPL-3.0).\n' \
+            "$GITHUB_SHA" "$GITHUB_REPOSITORY" >> notes.md
+          main_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [ "$main_sha" != "$GITHUB_SHA" ]; then
+            later_built_files="$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$main_sha" --jq '.files[].filename' \
+              | grep -Ev '\.md$|^docs/' || true)"
+            if [ -n "$later_built_files" ]; then
+              echo "::notice::main has moved on since this build started; its newer build publishes instead."
+              exit 0
+            fi
+          fi
+          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "omnia $OMNIA_VERSION" --notes-file notes.md
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' \
+            | grep '^debug-' | sort -t- -k2 -n -r | tail -n +6 \
+            | xargs -r -n1 gh release delete --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+      - name: Delete this run's artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].id' \
+            | xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/{}"
+
+  notify:
+    name: Report failure
+    needs: [ linux, windows, macos, publish ]
+    if: always() && contains(needs.*.result, 'failure')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          WEBHOOK: ${{ secrets.OMNIA_FAILURE_WEBHOOK }}
+          FAILED: >-
+            ${{ needs.linux.result == 'failure' && 'The tests or the Linux build'
+            || needs.windows.result == 'failure' && 'The Windows build'
+            || needs.macos.result == 'failure' && 'The macOS build'
+            || 'Publishing' }}
+          TITLE: ${{ github.event.head_commit.message }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "::notice::OMNIA_FAILURE_WEBHOOK isn't set; nobody was told."; exit 0; fi
+          jq -n --arg failed "$FAILED" --arg title "${TITLE%%$'\n'*}" --arg run_url "$RUN_URL" \
+            --arg workflow "$GITHUB_WORKFLOW" --arg sha "$GITHUB_SHA" --arg ref "$GITHUB_REF_NAME" \
+            --arg run_id "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+            '{source: "omnia-ci", $failed, $title, $run_url, $workflow, $sha, $ref, $run_id, $attempt}' \
+            | curl -fsS --retry 3 -X POST -H 'Content-Type: application/json' --data @- "$WEBHOOK" >/dev/null

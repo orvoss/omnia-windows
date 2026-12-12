@@ -1,0 +1,35 @@
+.list-filters {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 0 12px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filter-chip {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--divider);
+  border-radius: 15px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.filter-chip:hover {
+  background: var(--hover);
+}
+.filter-chip.on {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--canvas);
+}
+.filter-chip.clear {
+  width: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+}

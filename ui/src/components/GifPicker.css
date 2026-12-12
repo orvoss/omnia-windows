@@ -1,0 +1,117 @@
+.gp {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.gp-scroll {
+  height: min(380px, 50vh);
+  overflow-y: auto;
+}
+.gp-grid {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+}
+.gp-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gp-gif {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--canvas) center / cover no-repeat;
+  cursor: pointer;
+}
+.gp-gif img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gp-gif:hover,
+.gp-gif:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.gp-loading {
+  padding: 10px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.gp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.gp-credit {
+  margin-left: auto;
+  text-align: right;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.gp-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 2px 4px;
+}
+.gp-setup-text {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+.gp-setup-error {
+  font-size: 12px;
+  color: var(--critical);
+}
+.gp-setup-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gp-button {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--canvas);
+  color: var(--text);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.gp-button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.gp-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.gp-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.gp-change-key {
+  font-size: 11px;
+  text-decoration: none;
+  color: var(--text-secondary);
+}
+.gp-change-key:hover {
+  color: var(--text);
+  text-decoration: underline;
+}

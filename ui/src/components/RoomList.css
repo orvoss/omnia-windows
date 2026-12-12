@@ -1,0 +1,399 @@
+.room-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  contain: strict;
+}
+
+.room-list-empty {
+  padding: 24px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.room-list-empty-title {
+  margin-bottom: 4px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* A verification code, copied by clicking it. */
+.room-code {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.room-code:hover {
+  filter: brightness(1.1);
+}
+
+/* A row and what shows behind it while it's swiped. */
+.room-swipe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.swipe-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.swipe-bg.read {
+  justify-content: flex-start;
+  background: var(--accent);
+}
+.swipe-bg.archive {
+  justify-content: flex-end;
+  background: #2e9b57;
+}
+.swipe-bg.past {
+  filter: brightness(1.12);
+}
+.swipe-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.room-row {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--canvas);
+  transition: transform 0.18s ease-out;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border: 0;
+  text-align: left;
+}
+.room-row:hover {
+  background: var(--hover);
+}
+.room-row.selected,
+.room-row.picked {
+  background: var(--selected);
+}
+/* Follows the fingers without easing; it springs back afterwards. */
+.room-row.dragging {
+  transition: none;
+}
+
+/* The tick over the avatar of a chat picked in multi-select. */
+.row-check {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.room-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.room-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.room-name,
+.room-preview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 15px over the 13px preview (the phone's 17 over 15 keeps the same step); bold when unread, regular when read (the
+   phone's `omniaNameStyle`). */
+.room-name {
+  font-size: 15px;
+  font-weight: 400;
+}
+/* Beeper's hairline between chats, from where the text starts; the clean layout has none. */
+.room-row::after {
+  content: "";
+  position: absolute;
+  left: 72px;
+  right: 0;
+  bottom: 0;
+  border-bottom: 1px solid var(--divider);
+}
+.clean-layout .room-row::after {
+  display: none;
+}
+
+.room-preview,
+.room-time {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.room-row.unread .room-name {
+  font-weight: 700;
+}
+.room-row.unread .room-preview {
+  color: var(--text);
+}
+/* "typing…" in place of the preview. */
+.room-row .room-preview.typing {
+  color: var(--accent);
+}
+/* An unread chat's time stays grey: the badge marks it (like Telegram and Signal). */
+
+.room-badge {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--badge);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.room-badge.dot {
+  min-width: 10px;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+}
+
+.section-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 0 16px;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.row-avatar {
+  flex: none;
+  position: relative;
+  display: flex;
+}
+
+/* A folder's chat count, where a chat has its network badge. */
+.folder-count {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--canvas);
+  border-radius: 10px;
+  background: var(--surface-strong);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.room-reminder,
+.room-muted {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.room-reminder {
+  color: var(--accent);
+}
+
+/* A muted chat or folder is quieter: grey name, grey unread badge. */
+.room-row.muted .room-name {
+  color: var(--text-secondary);
+}
+.room-row.muted .room-badge {
+  background: var(--text-secondary);
+}
+.room-row.muted .room-time {
+  color: var(--text-secondary);
+}
+
+/* People: a chip per network's chat in place of the preview. */
+.room-person-chats {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+}
+.room-person-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px 1px 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.room-person-chip:hover,
+.room-person-chip:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+
+/* The list has the keyboard focus itself; the ring is on a row. */
+.room-list:focus {
+  outline: none;
+}
+.room-row.focused {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Buttons at a row's right end while it's hovered or has the ring, in place of the time and the badge. */
+.room-row {
+  --row-tint: transparent;
+}
+.room-row:hover {
+  --row-tint: var(--hover);
+}
+.room-row.selected,
+.room-row.picked {
+  --row-tint: var(--selected);
+}
+.row-actions {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px 0 8px;
+  background-color: var(--canvas);
+  background-image: linear-gradient(var(--row-tint), var(--row-tint));
+}
+.room-row:hover .row-actions,
+.room-row.focused .row-actions {
+  display: flex;
+}
+/* Rows with a verification code keep the hover actions on the top line so the code pill stays uncovered and clickable. */
+.room-row.has-code .row-actions {
+  top: 5px;
+  bottom: auto;
+}
+.room-row.has-code .row-action {
+  width: 28px;
+  height: 28px;
+}
+.room-row.has-actions:hover .room-time,
+.room-row.has-actions.focused .room-time,
+.room-row.has-actions:not(.has-code):hover .room-badge,
+.room-row.has-actions:not(.has-code).focused .room-badge {
+  visibility: hidden;
+}
+.row-action {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.row-action:hover {
+  background: var(--surface-strong);
+  color: var(--text);
+}
+
+/* Folders open in place: the chevron sits in the row's left padding; the chats under an open folder are indented. */
+.folder-chevron {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  transform: translateY(-50%);
+  transition: transform 0.12s ease-out;
+}
+.folder-chevron.open {
+  transform: translateY(-50%) rotate(90deg);
+}
+.room-row.in-folder {
+  padding-left: 34px;
+}
+
+/* Dragging chats: what is carried is dimmed, the folder (and its chats), the pinned circles or the list it would drop
+   on light up. The ghost follows the pointer. */
+.room-row.carried {
+  opacity: 0.5;
+}
+.room-row.drop-over {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.room-list.drop-over {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+body.dragging-chats,
+body.dragging-chats * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  max-width: 240px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  transform: translate(12px, 12px);
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "omnia",
+  "mainBinaryName": "omnia",
+  "identifier": "com.orvos.omnia",
+  "build": {
+    "frontendDist": "../ui/dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev -w ui",
+    "beforeBuildCommand": "npm run build -w ui"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "omnia",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 420,
+        "minHeight": 500,
+        "center": true,
+        "visible": false,
+        "backgroundColor": "#000000",
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' data: blob: omnia-media: http://omnia-media.localhost https://tile.openstreetmap.org https://static.klipy.com https://fonts.gstatic.com/s/e/notoemoji/; media-src 'self' blob: omnia-media: http://omnia-media.localhost omnia-stream: http://omnia-stream.localhost http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi", "deb", "appimage"],
+    "createUpdaterArtifacts": true,
+    "publisher": "orvoss",
+    "copyright": "Copyright 2026 orvoss. AGPL-3.0-only.",
+    "category": "SocialNetworking",
+    "shortDescription": "Every chat network in one inbox",
+    "licenseFile": "../LICENSE",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico", "icons/icon.png"],
+    "windows": {
+      "nsis": { "installMode": "currentUser", "displayLanguageSelector": false },
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true }
+    },
+    "linux": { "deb": { "depends": [] }, "appimage": { "bundleMediaFramework": true } }
+  },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["matrix"] } },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdFNDg3RjY3RTg4QUEwRTQKUldUa29Jcm9aMzlJZm1Fa3VndU9CYUhaUldHTmhjS1dSMVdtSm5MdGNjM296bE5IdlREb1RjcmIK",
+      "windows": { "installMode": "passive" }
+    }
+  }
+}

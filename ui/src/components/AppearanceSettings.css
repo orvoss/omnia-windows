@@ -1,0 +1,210 @@
+.appearance-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.appearance-title h3 {
+  margin-bottom: 0;
+}
+.appearance-settings {
+  display: contents;
+}
+
+/* Light, dark or like the computer: a segmented control. */
+.segmented {
+  flex: none;
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 1px var(--divider);
+}
+.segmented button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.segmented button:hover {
+  color: var(--text);
+}
+.segmented button.selected {
+  background: var(--surface-strong);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), inset 0 0 0 1px var(--divider);
+}
+.segmented.forced {
+  opacity: 0.5;
+}
+
+/* A colour: its name on the left, the swatches on the right. */
+.settings-group > .appearance-slot {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 24px;
+  row-gap: 8px;
+}
+.settings-group > .appearance-slot > .appearance-custom,
+.settings-group > .appearance-slot > small {
+  grid-column: 2;
+  justify-self: start;
+}
+@container (max-width: 640px) {
+  .settings-group > .appearance-slot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-group > .appearance-slot > .appearance-custom,
+  .settings-group > .appearance-slot > small {
+    grid-column: 1;
+  }
+}
+.settings-group .appearance-swatches {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.settings-group .swatch {
+  width: 24px;
+  height: 24px;
+}
+.settings-group .swatch.selected {
+  border-width: 2px;
+}
+.settings-group .appearance-settings .chip,
+.appearance-settings .settings-group .chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.appearance-settings .settings-group .chip.selected {
+  padding: 0 9px;
+}
+.settings-group > .appearance-preview {
+  border: 0;
+  border-radius: 0;
+  padding: 14px 16px;
+  font-size: 13px;
+}
+
+.appearance-themes,
+.appearance-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.appearance-settings .chip {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--divider);
+  background: transparent;
+  font-weight: 500;
+}
+.appearance-settings .chip.selected {
+  border: 2px solid var(--text);
+  padding: 0 13px;
+}
+
+.swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--divider);
+  padding: 0;
+  flex: none;
+}
+.swatch.selected {
+  border: 3px solid var(--text);
+  box-shadow: inset 0 0 0 2px var(--canvas);
+}
+
+.appearance-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+  background: var(--canvas);
+}
+.appearance-bubble {
+  max-width: 75%;
+  padding: 8px 12px;
+  border-radius: var(--radius-bubble);
+}
+.appearance-bubble.other {
+  align-self: flex-start;
+  background: var(--bubble-other);
+  color: var(--on-bubble-other);
+}
+.appearance-bubble.own {
+  align-self: flex-end;
+  background: var(--bubble-own);
+  color: var(--on-bubble-own);
+}
+.appearance-link {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.appearance-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.appearance-custom {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.appearance-custom .field {
+  max-width: 160px;
+  padding: 6px 10px;
+}
+.appearance-picker {
+  width: 32px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.appearance-custom .button {
+  padding: 6px 14px;
+}
+
+/* The name of a theme being saved is longer than a colour code. */
+.appearance-custom .field[aria-label="The new theme's name"] {
+  max-width: 260px;
+  flex: 1;
+}
+.appearance-title-actions {
+  display: flex;
+  gap: 8px;
+}
+/* Naming a theme to save: under the Colours heading, above its colours. */
+.appearance-save {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.appearance-theme-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+/* A colour theme sets light or dark while it's in use. */
+

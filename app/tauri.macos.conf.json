@@ -1,0 +1,32 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "omnia",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 420,
+        "minHeight": 500,
+        "center": true,
+        "visible": false,
+        "dragDropEnabled": false,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "transparent": true
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["app", "dmg"],
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "files": {
+        "Resources/omnia-im.aiff": "sounds/omnia-im.aiff",
+        "Resources/omnia-mail.aiff": "sounds/omnia-mail.aiff",
+        "Resources/omnia-reminder.aiff": "sounds/omnia-reminder.aiff",
+        "Resources/omnia-sms.aiff": "sounds/omnia-sms.aiff"
+      }
+    }
+  }
+}

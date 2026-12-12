@@ -1,0 +1,84 @@
+[package]
+name = "omnia-os"
+description = "omnia's desktop integration that differs per system: toasts, the taskbar badge, badge pictures"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# Kept apart from the app so it type-checks for Windows on Linux (`cargo check -p omnia-os --target
+# x86_64-pc-windows-msvc`): the app's dependencies build C code that needs Windows' tools.
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+tracing.workspace = true
+serde_json.workspace = true
+# Draws toast pictures (the photo with its network badge); no text, so no fonts.
+resvg = { version = "0.49", default-features = false, features = ["raster-images"] }
+# The user's cache folder, for the private folders of files handed to other apps (`files.rs`).
+dirs = "7"
+
+[target.'cfg(unix)'.dependencies]
+# The user's id, to check a private folder is theirs (`files.rs`).
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-core = "0.62"
+windows = { version = "0.62", features = [
+  "Data_Xml_Dom",
+  "Foundation",
+  "Foundation_Collections",
+  "UI_Notifications",
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Com",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  "Win32_UI_Notifications",
+  "Win32_System_Registry",
+  "Win32_UI_Shell",
+  # A message-only window to own the clipboard while omnia writes files to it (`clipboard::write_files`).
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The freedesktop notification service, over one session bus connection that also hears every notification's clicks
+# (`linux.rs`; the version Tauri's dependencies already build).
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = { version = "0.3", features = [
+  "NSArray",
+  "NSBundle",
+  "NSData",
+  "NSDictionary",
+  "NSError",
+  "NSGeometry",
+  "NSObject",
+  "NSSet",
+  "NSString",
+  "NSURL",
+] }
+objc2-app-kit = { version = "0.3", features = [
+  "NSApplication",
+  "NSPasteboard",
+  "NSPasteboardItem",
+  "NSResponder",
+  "NSSharingService",
+  "NSView",
+] }
+objc2-user-notifications = { version = "0.3", features = [
+  "UNNotification",
+  "UNNotificationAction",
+  "UNNotificationAttachment",
+  "UNNotificationCategory",
+  "UNNotificationContent",
+  "UNNotificationRequest",
+  "UNNotificationResponse",
+  "UNNotificationSound",
+  "UNUserNotificationCenter",
+  "block2",
+] }

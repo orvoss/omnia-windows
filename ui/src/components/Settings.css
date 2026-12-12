@@ -1,0 +1,737 @@
+/* Settings is a screen over the inbox, laid out like a desktop app's settings: a sidebar of sections and the chosen
+   page beside it, whose settings are rows in grouped lists (label and description on the left, the control on the right). */
+.settings-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  background: var(--canvas);
+  color: var(--text);
+  font-size: 14px;
+}
+.settings-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+/* The sidebar. */
+.settings-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 10px 8px;
+  border-right: 1px solid var(--divider);
+  background: var(--surface);
+}
+/* macOS: the traffic lights sit over the top-left of Settings, so the sidebar starts below them. */
+.macos .settings-sidebar {
+  position: relative;
+  padding-top: 38px;
+}
+.settings-drag {
+  display: none;
+}
+.macos .settings-drag {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 34px;
+}
+.settings-sidebar-title {
+  display: none;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 18px;
+}
+.settings-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.settings-profile:hover {
+  background: var(--hover);
+}
+.settings-profile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.settings-profile-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-profile small {
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 2px 0 4px;
+  color: var(--text-secondary);
+}
+.settings-search svg {
+  position: absolute;
+  left: 9px;
+  pointer-events: none;
+}
+.settings-search .field {
+  width: 100%;
+  height: 32px;
+  padding: 0 30px 0 30px;
+  border-radius: 8px;
+  border-color: var(--divider);
+  background: var(--canvas);
+  font-size: 13px;
+}
+.settings-search .field:focus {
+  border-color: var(--accent);
+}
+.settings-search .settings-search-clear {
+  position: absolute;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+.settings-search .settings-search-clear svg {
+  position: static;
+}
+.settings-result.picked {
+  background: var(--selected);
+}
+.settings-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.settings-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--divider);
+}
+.settings-nav-group:last-child {
+  border-bottom: 0;
+}
+.settings-no-results {
+  padding: 8px 10px;
+}
+
+/* The sidebar's rows: compact, a small coloured icon, the section's name. */
+.settings-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 14px;
+}
+.settings-row:hover {
+  background: var(--hover);
+}
+.settings-row.active {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-weight: 500;
+}
+.settings-row.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.settings-screen:not(.narrow) .settings-row small:not(.keep) {
+  display: none;
+}
+.settings-tile {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.settings-tile svg {
+  width: 14px;
+  height: 14px;
+}
+.settings-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.settings-row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-row small {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-chevron {
+  flex: none;
+  display: flex;
+  color: var(--text-secondary);
+}
+
+/* The page. */
+.settings-main {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+  /* The page's own width decides when the networks table and the colours wrap (a window snapped to half a screen). */
+  container-type: inline-size;
+}
+.settings-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 880px;
+  padding: 22px 64px 14px clamp(16px, 4cqi, 40px);
+  background: var(--canvas);
+}
+.settings-head h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.settings-content {
+  max-width: 880px;
+  padding: 4px clamp(16px, 4cqi, 40px) 48px;
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.settings-body section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.settings-body h3 {
+  margin: 0 0 2px 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.settings-note {
+  margin: 0 2px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.settings-lead {
+  margin-top: -4px;
+  max-width: 72ch;
+}
+
+/* A group: rows in one rounded box, thin lines between them. */
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.settings-group > * + * {
+  border-top: 1px solid var(--divider);
+}
+.settings-group > .settings-switch,
+.settings-group > .settings-ad,
+.settings-group > .settings-network,
+.settings-group > .profile-hero,
+.settings-group > .appearance-slot,
+.settings-group > .appearance-preview {
+  min-height: 58px;
+  padding: 10px 16px;
+}
+.settings-group > .settings-switch:not(.disabled):has(> input[type="checkbox"]):hover {
+  background: var(--hover);
+}
+.settings-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  cursor: pointer;
+}
+div.settings-switch {
+  cursor: default;
+}
+.settings-switch.disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.settings-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.settings-switch small,
+.settings-switch-text small {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+/* A row whose control sits under its text (the favourites). */
+.settings-switch.settings-stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+/* Controls sized for a mouse: 32 px tall, small corners. */
+.settings-page .field {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border-color: var(--border);
+  background: var(--canvas);
+  font-size: 13px;
+}
+.settings-page select.field {
+  appearance: none;
+  padding-right: 30px;
+  background: var(--surface-strong)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%238a919b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  border-color: var(--divider);
+  color: var(--text);
+  cursor: pointer;
+}
+.settings-page select.field option {
+  background: var(--surface-strong);
+  color: var(--text);
+}
+.settings-page .field:hover {
+  border-color: var(--text-secondary);
+}
+.settings-page .field:focus {
+  border-color: var(--accent);
+}
+.settings-page .button {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.settings-page .button.secondary {
+  background: var(--surface-strong);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--divider);
+}
+.settings-page .button.secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--surface-strong) 82%, var(--text));
+}
+.settings-page .button.danger-text {
+  color: var(--critical);
+}
+/* Beats base.css's .field width, which loads after this file. */
+.settings-page .field.settings-select {
+  width: 230px;
+  flex: none;
+}
+.settings-buttons {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+/* A setting found by the search flashes once. */
+@keyframes setting-flash {
+  0%,
+  60% {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent);
+    background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+  100% {
+    box-shadow: inset 0 0 0 2px transparent;
+    background-color: transparent;
+  }
+}
+.setting-flash {
+  border-radius: 10px;
+  animation: setting-flash 1.6s ease-out;
+}
+
+/* A switch drawn from the checkbox itself. */
+.settings-switch input {
+  appearance: none;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  position: relative;
+  cursor: inherit;
+  transition: background 0.15s;
+}
+.settings-switch input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transition: transform 0.15s, background 0.15s;
+}
+.settings-switch input:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.settings-switch input:checked::after {
+  transform: translateX(16px);
+  background: var(--on-accent);
+}
+
+/* Notifications: the networks as a table. */
+.settings-network {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(140px, 200px) minmax(120px, 160px) 32px;
+  align-items: center;
+  gap: 10px;
+}
+/* Too narrow for four columns: the name on its own line, the menus under it. */
+@container (max-width: 640px) {
+  .settings-network {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
+  }
+  .settings-network-name {
+    grid-column: 1 / -1;
+  }
+  .settings-group > .settings-network-head {
+    display: none;
+  }
+}
+.settings-group > .settings-network {
+  min-height: 48px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.settings-group > .settings-network-head {
+  min-height: 0;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--canvas) 35%, transparent);
+}
+.settings-network .field {
+  min-width: 0;
+}
+.settings-network-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.settings-network-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--surface-strong);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.settings-try {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+}
+.settings-try:hover:not(:disabled) {
+  color: var(--accent);
+}
+.settings-try:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Lists of items (sessions, blocked people, ads, muted chats). */
+.settings-ad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.settings-ad-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.settings-ad small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Account: the photo, name and ID as the first row of the group. */
+.settings-group > .profile-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 16px;
+  align-items: center;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+.profile-hero .profile-photo {
+  grid-row: 1 / 3;
+  position: relative;
+}
+.profile-hero .profile-name {
+  align-self: end;
+  font-size: 17px;
+  font-weight: 600;
+}
+.profile-hero .profile-id {
+  align-self: start;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.profile-camera {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  background: var(--accent);
+  color: var(--on-accent);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.profile-camera svg {
+  width: 13px;
+  height: 13px;
+}
+.profile-camera:disabled {
+  opacity: 0.6;
+}
+
+.settings-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 0 8px;
+}
+/* A favourite and its ✕, which shows on hover or focus. */
+.favourite {
+  position: relative;
+  display: inline-flex;
+}
+.favourite-remove {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-strong);
+  color: var(--text-secondary);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+}
+.favourite:hover .favourite-remove,
+.favourite:focus-within .favourite-remove {
+  opacity: 1;
+}
+.favourite-remove:hover {
+  background: var(--critical);
+  color: #fff;
+}
+.favourite-remove:disabled {
+  display: none;
+}
+
+.settings-tag {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-strong);
+  color: var(--text-secondary);
+  font-size: 11px;
+  vertical-align: 1px;
+}
+
+/* Under 700 px: one column, the sections and then a page with a back arrow. */
+.settings-screen.narrow {
+  grid-template-columns: minmax(0, 1fr);
+}
+.settings-screen.narrow .settings-sidebar {
+  border-right: 0;
+  background: var(--canvas);
+  padding: 12px;
+}
+.macos .settings-screen.narrow .settings-sidebar {
+  padding-top: 38px;
+}
+.settings-screen.narrow .settings-sidebar-title {
+  display: block;
+  padding-right: 48px;
+}
+.settings-screen.narrow:not(.page-shown) .settings-main,
+.settings-screen.narrow.page-shown .settings-sidebar {
+  display: none;
+}
+.settings-screen.narrow .settings-head {
+  padding: 12px 56px 8px 12px;
+}
+.macos .settings-screen.narrow .settings-head {
+  padding-left: 84px;
+}
+.settings-screen.narrow .settings-content {
+  padding: 4px 12px 32px;
+}
+.settings-screen.narrow .settings-nav-group {
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 12px;
+}
+.settings-screen.narrow .settings-row {
+  min-height: 44px;
+}
+.settings-screen.narrow .settings-switch {
+  gap: 12px;
+}
+.settings-group > .setting-flash {
+  border-radius: 0;
+}
+
+/* Clipboard Sync live status and recent received ring buffer. */
+.clipboard-status-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.clipboard-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--text-secondary);
+}
+.clipboard-status-dot.active {
+  background: #4cbf56;
+}
+.clipboard-status-dot.paused {
+  background: #e8b730;
+}
+.clipboard-status-dot.error {
+  background: var(--critical);
+}
+.clipboard-status-error {
+  color: var(--critical) !important;
+}
+.clipboard-status-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clipboard-recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.clipboard-recent-empty {
+  color: var(--text-secondary);
+}
+.clipboard-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.clipboard-recent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--canvas);
+  border: 1px solid var(--divider);
+}
+.clipboard-recent-preview {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

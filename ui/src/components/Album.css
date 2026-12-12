@@ -1,0 +1,34 @@
+/* An album: photos and videos sent together, as Telegram draws them. Tiles reuse the picture's play mark and length. */
+.album {
+  display: grid;
+  gap: 2px;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.album-tile {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  aspect-ratio: 1;
+  background: var(--surface-strong);
+  overflow: hidden;
+}
+.album-tile.wide {
+  grid-column: span 2;
+  aspect-ratio: 2 / 1;
+}
+.album-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.album-tile.blurred img {
+  filter: blur(24px);
+}
+.album-tile .play-mark {
+  width: 36px;
+  height: 36px;
+}

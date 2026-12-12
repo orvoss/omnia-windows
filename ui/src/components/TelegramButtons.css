@@ -1,0 +1,95 @@
+/* Telegram bot buttons under a bubble, like Telegram's inline keyboards: rows of equal-width buttons. */
+.tg-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 3px;
+  max-width: 420px;
+}
+.tg-button-row {
+  display: flex;
+  gap: 3px;
+  margin-top: 3px;
+}
+.tg-buttons .tg-button-row {
+  margin-top: 0;
+}
+.tg-button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 10px;
+  background: var(--surface);
+  font-family: inherit;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tg-button:hover {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+
+/* The bottom of a Telegram post's bubble (Telegram's comments button, or "View in channel" on a discussion group's
+   copy of a channel post): joined to the bubble, as wide as it, behind a line. */
+.tg-post-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: calc(100% + 24px);
+  min-width: 220px;
+  margin: 8px -12px -8px;
+  padding: 0 10px 0 12px;
+  min-height: 40px;
+  border: none;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 0 0 var(--radius-bubble) var(--radius-bubble);
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  text-align: left;
+}
+.bubble.media .tg-post-footer {
+  width: 100%;
+  margin: 0;
+}
+.tg-post-footer:hover,
+.tg-post-footer.open {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.tg-post-footer-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tg-post-footer > svg:last-child {
+  color: var(--text-secondary);
+}
+.tg-commenters {
+  position: relative;
+  flex: none;
+  height: 24px;
+}
+/* Overlapping, each ringed in the bubble's colour, the newest on top (as Telegram draws them). */
+.tg-commenter {
+  position: absolute;
+  top: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--bubble-other);
+}
+.tg-unread-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}

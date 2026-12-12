@@ -1,0 +1,148 @@
+/* WhatsApp's status viewer: full window, black, the status in the middle. */
+.story-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #000;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  outline: none;
+  user-select: none;
+}
+
+.story-stage {
+  position: relative;
+  width: min(100%, 480px);
+  height: 100%;
+  background: #000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.story-media {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.story-text {
+  width: 100%;
+  height: 100%;
+  padding: 32px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 28px;
+  line-height: 34px;
+  overflow-wrap: anywhere;
+}
+.story-text .long {
+  font-size: 20px;
+  line-height: 26px;
+}
+.story-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  pointer-events: none;
+}
+
+/* The left third goes back, the rest forward. */
+.story-hit {
+  position: absolute;
+  top: 80px;
+  bottom: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.story-hit.back {
+  left: 0;
+  width: 33%;
+}
+.story-hit.forward {
+  right: 0;
+  width: 67%;
+}
+
+.story-top {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(100%, 480px);
+  transform: translateX(-50%);
+  padding: 8px 12px 24px;
+  background: linear-gradient(rgba(0, 0, 0, 0.55), transparent);
+  pointer-events: none;
+}
+/* macOS: in a window narrower than the status plus the traffic lights (~80 px each side) its bars and name would sit under them. */
+@media (max-width: 640px) {
+  .macos .story-top {
+    padding-top: 34px;
+  }
+  .macos .story-hit {
+    top: 114px;
+  }
+}
+.story-top .story-close {
+  pointer-events: auto;
+  color: #fff;
+}
+.story-bars {
+  display: flex;
+  gap: 3px;
+}
+.story-bar {
+  flex: 1;
+  height: 2.5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+}
+.story-bar-fill {
+  display: block;
+  height: 100%;
+  background: #fff;
+}
+.story-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.story-who-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.story-who-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.story-who small {
+  color: rgba(255, 255, 255, 0.75);
+}
+.story-paused {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.story-caption {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(100%, 480px);
+  transform: translateX(-50%);
+  padding: 24px 20px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+  text-align: center;
+  font-size: 16px;
+  pointer-events: none;
+}

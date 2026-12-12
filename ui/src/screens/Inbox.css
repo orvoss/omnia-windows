@@ -1,0 +1,181 @@
+.inbox {
+  height: 100%;
+  display: grid;
+  grid-template-columns: calc(var(--views) + var(--rail)) 1fr;
+}
+
+/* The rail of views and the chat list side by side. */
+.inbox-nav {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The chat list's right edge, dragged to resize it: a few px either side of the divider, the accent while used. */
+.list-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 6px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+}
+.list-resizer:hover,
+.list-resizer:focus-visible,
+.list-resizer.dragging {
+  background: linear-gradient(to right, transparent 2px, var(--accent) 2px, var(--accent) 4px, transparent 4px);
+  outline: none;
+}
+
+.inbox-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--divider);
+}
+
+.inbox-chat {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Under ~700 px the window shows one pane: the list, or the open chat. */
+@media (max-width: 700px) {
+  .inbox {
+    grid-template-columns: 1fr;
+  }
+  .inbox.chat-open .inbox-nav,
+  .inbox:not(.chat-open) .inbox-chat,
+  .list-resizer {
+    display: none;
+  }
+  /* macOS: with the rail hidden the chat's header is at the window's left, under the traffic lights. */
+  .macos .inbox-chat .chat-header {
+    padding-left: 84px;
+  }
+}
+
+.inbox-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 10px 8px 16px;
+}
+.inbox-header[hidden] {
+  display: none;
+}
+
+.inbox-title {
+  flex: 0 1 auto;
+  margin: 0 auto 0 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.icon-button {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 18px;
+  display: grid;
+  place-items: center;
+}
+.icon-button:hover {
+  background: var(--hover);
+}
+
+.banner {
+  margin: 0 12px 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 13px;
+}
+.banner.warning {
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+  color: var(--warning);
+}
+.banner.accent {
+  background: var(--selected);
+  color: var(--text);
+}
+
+.no-chat {
+  margin: auto;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.no-chat p {
+  margin: 0;
+  font-size: 15px;
+}
+.no-chat-keys {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.no-chat-keys dt {
+  justify-self: end;
+}
+.no-chat-keys dd {
+  margin: 0;
+}
+.no-chat-keys kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--divider);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.splash {
+  height: 100%;
+  background: var(--canvas);
+  display: grid;
+  place-items: center;
+}
+.macos .splash {
+  box-sizing: border-box;
+  padding-top: 28px;
+}
+
+/* "omnia x is out. [Update] ✕" */
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.update-banner > span {
+  flex: 1;
+}
+.update-banner .button {
+  padding: 4px 12px;
+  font-size: 13px;
+}
+.update-banner .icon-button {
+  width: 24px;
+  height: 24px;
+}

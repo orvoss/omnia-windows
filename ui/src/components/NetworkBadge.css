@@ -1,0 +1,15 @@
+.network-badge {
+  flex: none;
+  display: block;
+  border-radius: 28%;
+  box-sizing: border-box;
+}
+.network-badge.outlined {
+  /* Drawn over the logo, so the outline has a clean edge. */
+  border: 2px solid var(--badge-outline, var(--canvas));
+}
+/* A block, not inline: inline it sat on the text's baseline, pushed down and cut off where the line is taller
+   (the chat header's title). */
+.network-badge svg {
+  display: block;
+}

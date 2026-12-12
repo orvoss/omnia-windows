@@ -1,0 +1,1178 @@
+.timeline {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* A chat opened at an older message: back to its newest (the live chat). */
+.to-newest {
+  position: absolute;
+  right: 20px;
+  bottom: 96px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 13px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.chat-title {
+  font-size: 16px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-title-stack {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chat-networks {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.chat-networks-names {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+/* A Telegram discussion group's channel, under its name: opens the channel. */
+.chat-linked-channel {
+  align-self: flex-start;
+  max-width: 100%;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chat-linked-channel:hover {
+  text-decoration: underline;
+}
+
+/* A Telegram channel's Discuss button: floats over the chat's bottom right, above "Newest messages". */
+.discuss-button {
+  position: absolute;
+  right: 20px;
+  bottom: 146px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+.discuss-button:hover {
+  filter: brightness(1.1);
+}
+.discuss-unread {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 18px;
+  padding: 1px 5px;
+  border: 2px solid var(--canvas);
+  border-radius: 10px;
+  background: var(--critical);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.chat-header .back {
+  display: none;
+}
+/* Search, Pinned messages, Threads and Details: the open one looks pressed. On a narrow window (one pane) they're
+   only in the chat menu. */
+.chat-header .header-panel.pressed {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--accent);
+}
+@media (max-width: 700px) {
+  .chat-header .back {
+    display: grid;
+  }
+  .chat-header .header-panel {
+    display: none;
+  }
+}
+
+.timeline-scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  container-type: inline-size;
+}
+
+/* On a wide window the messages keep to a readable width in the middle (--chat-width), so yours aren't far across the
+   screen from theirs; the scroll bar stays at the window's edge. Short chats sit at the bottom of the pane. */
+.timeline-items {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100%;
+  padding: 0 max(16px, calc((100% - var(--chat-width)) / 2));
+  box-sizing: border-box;
+}
+.timeline-virtual {
+  position: relative;
+  width: 100%;
+}
+.timeline-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.timeline-row:hover,
+.timeline-row:focus-within {
+  z-index: 3;
+}
+
+.timeline-note,
+.day-divider,
+.info-line {
+  align-self: center;
+  color: var(--text-secondary);
+  font-size: 12px;
+  padding: 8px 0;
+  text-align: center;
+}
+/* A new day: a small grey pill, like WhatsApp and Telegram (readable over a chat's photo too). */
+.day-divider {
+  margin: 12px 0 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  font-weight: 500;
+}
+/* A gap between messages of the same day: smaller and dimmer than a new day's. */
+.day-divider.time-gap {
+  margin: 0;
+  padding: 10px 0 8px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.read-marker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  margin: 6px 0;
+}
+.read-marker::before,
+.read-marker::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--accent);
+}
+
+.message {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+.message.first {
+  margin-top: 10px;
+}
+/* Picking messages (Select): a circle at the left, a tint on the picked ones, no hover bar. */
+.message.picking {
+  cursor: pointer;
+  position: relative;
+  padding-left: 30px;
+}
+.message.picked {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.message.picking .hover-bar {
+  display: none;
+}
+.message-check {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--text-secondary);
+  border-radius: 50%;
+  color: var(--on-accent);
+}
+.message-check.on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.chat-header[hidden] {
+  display: none;
+}
+.selection-count {
+  flex: 1;
+}
+.message.own {
+  justify-content: flex-end;
+}
+
+.message-avatar {
+  width: 28px;
+  flex: none;
+}
+
+.message-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: min(72%, 680px);
+  min-width: 0;
+}
+.message.own .message-body {
+  align-items: flex-end;
+}
+
+.message-sender {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0 0 3px 12px;
+}
+
+.bubble {
+  min-width: 40px;
+  padding: 8px 12px;
+  border-radius: var(--radius-bubble);
+  background: var(--bubble-other);
+  color: var(--on-bubble-other);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* No tails: a group's bubbles join with tight corners on the sender's side, like Google Messages' (the phone's
+   `omniaGroupedShape`): the corner up to the group's other bubbles, and the one down to them. A bubble on its own is
+   round all over. */
+.message:not(.own):not(.first) .bubble {
+  border-top-left-radius: var(--radius-joined);
+}
+.message:not(.own):not(.last) .bubble {
+  border-bottom-left-radius: var(--radius-joined);
+}
+.message.own .bubble {
+  background: var(--bubble-own);
+  color: var(--on-bubble-own);
+}
+.message.own:not(.first) .bubble {
+  border-top-right-radius: var(--radius-joined);
+}
+.message.own:not(.last) .bubble {
+  border-bottom-right-radius: var(--radius-joined);
+}
+
+.bubble.notice {
+  opacity: 0.85;
+}
+.bubble.emote,
+.bubble.deleted,
+.bubble.undecryptable {
+  font-style: italic;
+}
+.bubble.deleted,
+.bubble.undecryptable {
+  opacity: 0.7;
+}
+.message.own .bubble a {
+  color: inherit;
+}
+.bubble a {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+/* A mention of a person is a pill. In your own (coloured) bubbles it takes the bubble's text colour on a light tint,
+   not the accent, which would vanish on the bubble (omnia-android's `omniaRecolor`). */
+.bubble a[href^="https://matrix.to/#/@"],
+.bubble a[href^="matrix:u/"] {
+  padding: 0 6px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  text-decoration: none;
+}
+.message.own .bubble a[href^="https://matrix.to/#/@"],
+.message.own .bubble a[href^="matrix:u/"] {
+  background: color-mix(in srgb, var(--on-bubble-own) 22%, transparent);
+  color: var(--on-bubble-own);
+}
+.rich-text p,
+.rich-text ul,
+.rich-text ol,
+.rich-text blockquote,
+.rich-text pre {
+  margin: 0;
+  white-space: normal;
+}
+.rich-text pre,
+.rich-text code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+}
+.rich-text pre {
+  white-space: pre-wrap;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.rich-text blockquote {
+  border-left: 3px solid currentColor;
+  padding-left: 8px;
+  opacity: 0.85;
+}
+.rich-text ul,
+.rich-text ol {
+  padding-left: 20px;
+}
+.rich-text img {
+  display: none; /* mxc:// pictures in HTML bodies aren't served yet */
+}
+.emote-name {
+  font-weight: 600;
+}
+
+/* Photos, videos and stickers fill the bubble; their caption gets the bubble's padding. */
+.bubble.media {
+  padding: 0;
+  overflow: hidden;
+}
+/* The caption takes the picture's width and wraps, rather than widening the bubble past it (a long reel link left
+   the picture stuck at the left of a wide bubble). */
+.bubble.media .caption {
+  padding: 6px 12px 8px;
+  width: 0;
+  min-width: 100%;
+  overflow-wrap: anywhere;
+}
+.bubble.media > .message-meta {
+  display: block;
+  padding: 0 12px 6px;
+}
+.bubble.bare {
+  background: transparent !important;
+  padding: 0;
+}
+.bubble.bare:not(.sticker) {
+  font-size: 40px;
+  line-height: 1.15;
+}
+.picture {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: var(--surface-strong);
+  overflow: hidden;
+}
+.picture:disabled {
+  cursor: default;
+}
+.picture.sticker {
+  background: transparent;
+}
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.picture.sticker img {
+  object-fit: contain;
+}
+.picture-missing {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.play-mark {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+.video-length {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 12px;
+}
+
+.file-card,
+.location-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 220px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  text-decoration: none !important;
+}
+.file-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.2);
+}
+.file-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.file-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-size {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.caption {
+  margin-top: 4px;
+}
+
+.audio-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 220px;
+}
+.audio-toggle {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(127, 127, 127, 0.25);
+  color: inherit;
+}
+.waveform {
+  flex: 1;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  touch-action: none;
+}
+.wave-bar {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.35;
+}
+.wave-bar.played {
+  opacity: 1;
+}
+.audio-time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+  min-width: 34px;
+  text-align: right;
+}
+
+.poll {
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  white-space: normal;
+}
+.poll-question {
+  font-weight: 600;
+}
+.poll-answer {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid rgba(127, 127, 127, 0.4);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  overflow: hidden;
+}
+.poll-answer.own {
+  border-color: currentColor;
+  font-weight: 600;
+}
+.poll-answer:disabled {
+  cursor: default;
+}
+.poll-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: currentColor;
+  opacity: 0.15;
+  pointer-events: none;
+}
+.poll-footer {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+/* The message replied to: either a dimmer bubble above the reply (Beeper's layout, partly under it) or a quote bar
+   inside the reply's bubble (the clean layout, `.inside`). */
+.reply-quote {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  min-width: 0;
+  max-width: 100%;
+  border: 0;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: normal;
+}
+.reply-quote:not(.inside) {
+  max-width: calc(100% - 18px);
+  margin: 0 0 -10px 18px;
+  padding: 6px 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  opacity: 0.9;
+}
+.reply-quote:not(.inside):hover {
+  opacity: 1;
+}
+.message.own .reply-quote:not(.inside) {
+  align-self: flex-end;
+  margin: 0 18px -10px 0;
+}
+/* Beeper's line from the quoted message into the reply: out of the quote's side, curving down to under the reply's
+   bubble, which covers its end. */
+.reply-quote:not(.inside)::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 40%;
+  bottom: 0;
+  width: 12px;
+  border-left: 2px solid var(--divider-strong, var(--text-secondary));
+  border-top: 2px solid var(--divider-strong, var(--text-secondary));
+  border-top-left-radius: 8px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.message.own .reply-quote:not(.inside)::before {
+  left: auto;
+  right: -12px;
+  border-left: 0;
+  border-right: 2px solid var(--divider-strong, var(--text-secondary));
+  border-top-left-radius: 0;
+  border-top-right-radius: 8px;
+}
+/* The clean layout: the quote inside its bubble as one soft fill with a straight bar on its leading edge, clipped to
+   the rounded box (the phone's `omniaQuoteBar`). Own (coloured) bubbles darken the fill so light text keeps contrast. */
+.reply-quote.inside {
+  margin: 0 0 6px;
+  padding: 5px 10px 5px 11px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+  width: 100%;
+}
+.reply-quote.inside:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.message.own .reply-quote.inside {
+  background: rgb(0 0 0 / 0.16);
+}
+.message.own .reply-quote.inside:hover {
+  background: rgb(0 0 0 / 0.22);
+}
+.message.own .reply-quote.inside:focus-visible {
+  outline-color: currentColor;
+}
+.reply-quote.inside::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: color-mix(in srgb, currentColor 80%, transparent);
+  pointer-events: none;
+}
+.reply-name {
+  font-weight: 600;
+  font-size: 12px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 420px;
+}
+.reply-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 420px;
+}
+.reply-quote.inside .reply-text {
+  opacity: 0.85;
+}
+.bubble-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+.message.own .bubble-row {
+  flex-direction: row-reverse;
+}
+.bubble-row .bubble {
+  position: relative;
+  min-width: 0;
+}
+
+/* A merged chat's network badge beside the bubble (on the side towards the middle of the chat). */
+.message-network {
+  flex: none;
+  display: grid;
+  align-self: flex-end;
+  margin-bottom: 4px;
+}
+
+/* The hover bar: floating pill beside the bubble, out of flow so showing or growing it never resizes the bubble. */
+.message:hover,
+.message:focus-within {
+  position: relative;
+  z-index: 3;
+}
+.hover-bar {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 6px);
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  background: var(--surface-strong);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.1s ease;
+}
+/* Invisible bridge across the 6px gap between bubble and hover bar so moving the pointer over doesn't dismiss it. */
+.hover-bar::before {
+  content: "";
+  position: absolute;
+  inset: -4px -8px;
+  z-index: -1;
+}
+.message.own .hover-bar {
+  left: auto;
+  right: calc(100% + 6px);
+}
+:root[data-theme="light"] .hover-bar {
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+}
+.message:hover .hover-bar,
+.hover-bar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+@container (max-width: 820px) {
+  .hover-bar {
+    top: -16px;
+    left: 0;
+    right: auto;
+    transform: none;
+  }
+  .message.own .hover-bar {
+    left: auto;
+    right: 0;
+  }
+  .hover-bar::before {
+    inset: -4px -4px -10px;
+  }
+}
+.hover-button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+.hover-button:hover,
+.hover-button:focus-visible {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
+}
+
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+.message.own .reactions {
+  justify-content: flex-end;
+}
+.reaction {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 14px;
+}
+.reaction.own {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.reaction-count {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.thread-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: 2px 8px 0;
+}
+.read-by {
+  display: flex;
+  gap: 2px;
+  margin-top: 3px;
+  align-self: flex-end;
+}
+.delivery {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.delivery.not-delivered {
+  color: var(--critical);
+}
+.read-more {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.message.highlighted:not(.own) .bubble {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+@keyframes omnia-focus {
+  0% { transform: translateY(0); }
+  20% { transform: translateY(-6px); }
+  40% { transform: translateY(0); }
+  55% { transform: translateY(-3px); }
+  70% { transform: translateY(0); }
+}
+.message.focused .bubble {
+  animation: omnia-focus 0.8s ease-out;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.link-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+}
+
+.typing-line {
+  height: 20px;
+  padding: 0 20px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.typing-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.typing-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: omnia-typing 1.2s infinite ease-in-out;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes omnia-typing {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+.call-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 220px;
+  padding: 4px 2px;
+  font-style: normal;
+}
+.call-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.call-card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.call-card.missed .call-card-icon {
+  color: var(--critical);
+}
+.call-card-text {
+  display: flex;
+  flex-direction: column;
+}
+.call-card-title {
+  font-weight: 600;
+}
+.call-card-subtitle {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.call-card-back {
+  padding: 8px;
+  border: none;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.call-card-back:hover {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+.message-deleted,
+.message-unsupported {
+  font-style: italic;
+  opacity: 0.75;
+}
+.bubble.sending {
+  opacity: 0.7;
+}
+.bubble.failed {
+  outline: 1px solid var(--critical);
+}
+
+.message-meta {
+  opacity: 0.7;
+  font-size: 12px;
+}
+
+/* A deleted message drawn from the copy omnia kept: dimmer than the others, and says so by the time. */
+.message.kept-deleted .bubble {
+  opacity: 0.6;
+}
+.deleted-label {
+  font-style: italic;
+}
+
+.message-failed {
+  color: var(--critical);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.timeline-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  font-size: 13px;
+}
+.timeline-retry {
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.timeline-retry:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* A text message's link preview (lib/linkPreviews.ts), inside the bubble under the text. */
+.bubble .link-preview,
+.bubble .link-preview:hover {
+  text-decoration: none;
+}
+.link-preview {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  max-width: 300px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgb(0 0 0 / 0.18);
+  border-left: 3px solid var(--accent);
+  color: inherit;
+  text-decoration: none;
+}
+.message.own .link-preview {
+  border-left-color: rgb(255 255 255 / 0.7);
+}
+.link-preview-image {
+  width: 100%;
+  max-height: 160px;
+  object-fit: cover;
+  display: block;
+}
+.link-preview-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px 8px;
+  min-width: 0;
+}
+.link-preview-site {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.link-preview-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+.link-preview-description {
+  font-size: 12px;
+  opacity: 0.85;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Shared reels (lib/reels.ts): the "Reel" tag, and a spinner while the bridge fetches the video. */
+.reel-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.reel-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid rgb(255 255 255 / 0.3);
+  border-top-color: #fff;
+  animation: reel-spin 0.8s linear infinite;
+}
+@keyframes reel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The SDK's warning on a message (grey: a note, red: a problem); its title says what it is. */
+.message-shield {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-left: 4px;
+  opacity: 0.7;
+}
+.message-shield.red {
+  color: var(--critical);
+  opacity: 1;
+}
+
+/* A location's map (OpenStreetMap tiles placed around the point; lib/messages.ts mapTiles). */
+.location-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.location-map {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--surface-strong);
+}
+.location-map img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+}
+.location-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -100%);
+  color: var(--critical);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+}
+.location-credit {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 10px;
+  background: rgb(255 255 255 / 0.8);
+  color: #333;
+}
+
+/* The time inside the bubble when "Show message times" is on, at its end like the phone's. */
+.message-time {
+  float: right;
+  margin: 4px 0 -2px 8px;
+  font-size: 11px;
+}
+
+/* Translation (lib/translation.ts): the mark under a translated text, and a text on its way pulsing. */
+.translation-mark {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+/* The original's links the translation couldn't place, listed under it. */
+.translated-links {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+}
+.translated-link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: underline;
+}
+.translation-mark.pending {
+  color: var(--accent);
+  opacity: 1;
+}
+.bubble.own .translation-mark.pending {
+  color: inherit;
+}
+.translating-text {
+  animation: translating 0.7s ease-in-out infinite alternate;
+}
+@keyframes translating {
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* A chat with a theme (lib/chatTheme.ts sets the colour tokens on .timeline): its own background, and its photo behind
+   the messages, centred and cropped to the pane. The photo (--chat-photo-url, set by Timeline.tsx) has a dark scrim
+   over it, --chat-photo-dim (0 to 0.6, set with the other tokens): both are the scroller's own background, so the
+   messages and their bubbles on top are never dimmed. */
+.timeline.themed {
+  background: var(--canvas);
+}
+.timeline-scroller.has-photo {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, var(--chat-photo-dim, 0)), rgba(0, 0, 0, var(--chat-photo-dim, 0))), var(--chat-photo-url, none);
+  background-size: cover;
+  background-position: center;
+}

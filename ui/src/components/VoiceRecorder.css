@@ -1,0 +1,64 @@
+.voice-cancel {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  color: var(--text-secondary);
+}
+.voice-live {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.voice-live.cancelling {
+  color: var(--critical);
+}
+.voice-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff4d4d;
+  animation: voice-blink 1s ease-in-out infinite;
+}
+@keyframes voice-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.voice-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.voice-bars {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.voice-bars span {
+  flex: none;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.voice-hint {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.voice-button {
+  touch-action: none;
+}
+.voice-button.cancelling {
+  background: #ff4d4d;
+}
