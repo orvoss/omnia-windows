@@ -664,6 +664,8 @@ all and asks which to use).
   (`close_range` in `pre_exec`). Takes effect from the update after the one that brings it.
 - **Unread count on the taskbar** can be turned off (Settings → Windows, this computer's `taskbarCount`); the tray
   icon's dot stays.
+- **Unread count in the macOS menu bar** can be turned off (Settings → This Computer, macOS only, this computer's
+  `menuBarCount`, on by default); the template icon stays.
 
 ### Leftovers done (2026-11-04)
 

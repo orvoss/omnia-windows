@@ -53,6 +53,8 @@ pub struct DesktopSettings {
     pub theme: Theme,
     /// Show the unread count on the taskbar button (Linux: the launcher's count). The tray icon's dot stays.
     pub taskbar_count: bool,
+    /// macOS: show the unread count beside the menu bar icon (the icon itself stays either way).
+    pub menu_bar_count: bool,
     /// Clipboard sync: copied text, images, and files go to the user's other devices, and theirs arrive here
     /// (the phone's switch is off by default too).
     pub clipboard_sync: bool,
@@ -147,6 +149,7 @@ impl Default for DesktopSettings {
             start_with_computer_set_up: false,
             theme: Theme::System,
             taskbar_count: true,
+            menu_bar_count: true,
             clipboard_sync: false,
             clipboard_send: true,
             clipboard_receive: true,
@@ -1661,7 +1664,7 @@ fn show_unread(app: &AppHandle, count: u64) {
         if let Some(tray) = desktop.tray.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
             // macOS: the template icon stays as it is, with the count beside it in the menu bar.
             #[cfg(target_os = "macos")]
-            let _ = tray.set_title(if count > 0 { Some(omnia_os::badge::count_label(count)) } else { None });
+            show_menu_bar_count(tray, if desktop.settings().menu_bar_count { count } else { 0 });
             #[cfg(not(target_os = "macos"))]
             if let Some(icon) = app.default_window_icon() {
                 let image = if count > 0 {
@@ -1697,6 +1700,29 @@ fn refresh_taskbar_count(app: &AppHandle) {
     });
 }
 
+/// Shows or takes off the menu bar's count after its setting changed (macOS).
+fn refresh_menu_bar_count(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    {
+        let app = app.clone();
+        let _ = app.clone().run_on_main_thread(move || {
+            let desktop = app.state::<Desktop>();
+            let count = if desktop.settings().menu_bar_count { desktop.unread.load(Ordering::Relaxed) } else { 0 };
+            if let Some(tray) = desktop.tray.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+                show_menu_bar_count(tray, count);
+            }
+        });
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = app;
+}
+
+/// The count beside the menu bar's template icon, none for 0.
+#[cfg(target_os = "macos")]
+fn show_menu_bar_count(tray: &tauri::tray::TrayIcon, count: u64) {
+    let _ = tray.set_title(if count > 0 { Some(omnia_os::badge::count_label(count)) } else { None });
+}
+
 #[cfg(windows)]
 fn show_taskbar_count(window: &WebviewWindow, count: u64) {
     let size = omnia_os::badge::BADGE_SIZE;
@@ -1723,6 +1749,7 @@ pub struct DesktopSettingsView {
     message_previews: bool,
     close_to_tray: bool,
     taskbar_count: bool,
+    menu_bar_count: bool,
     clipboard_sync: bool,
     clipboard_send: bool,
     clipboard_receive: bool,
@@ -1752,6 +1779,7 @@ pub fn desktop_settings(app: AppHandle, desktop: State<'_, Desktop>) -> DesktopS
         message_previews: settings.message_previews,
         close_to_tray: settings.close_to_tray,
         taskbar_count: settings.taskbar_count,
+        menu_bar_count: settings.menu_bar_count,
         clipboard_sync: settings.clipboard_sync,
         clipboard_send: settings.clipboard_send,
         clipboard_receive: settings.clipboard_receive,
@@ -1781,6 +1809,8 @@ pub enum DesktopChange {
     MessagePreviews { on: bool },
     CloseToTray { on: bool },
     TaskbarCount { on: bool },
+    /// macOS: the count beside the menu bar icon.
+    MenuBarCount { on: bool },
     /// Clipboard sync master toggle.
     ClipboardSync { on: bool },
     /// Send clipboard changes from this computer.
@@ -1819,6 +1849,11 @@ pub fn set_desktop_setting(app: AppHandle, desktop: State<'_, Desktop>, change: 
         DesktopChange::TaskbarCount { on } => {
             let changed = desktop.change(|s| s.taskbar_count = on);
             refresh_taskbar_count(&app);
+            changed
+        }
+        DesktopChange::MenuBarCount { on } => {
+            let changed = desktop.change(|s| s.menu_bar_count = on);
+            refresh_menu_bar_count(&app);
             changed
         }
         DesktopChange::ClipboardSync { on } => {
@@ -2171,6 +2206,6 @@ mod tests {
     fn settings_files_from_older_builds_get_the_defaults() {
         let settings: DesktopSettings = serde_json::from_str(r#"{"closeToTray": false}"#).unwrap();
         assert!(!settings.close_to_tray);
-        assert!(settings.notifications && settings.message_previews && settings.taskbar_count);
+        assert!(settings.notifications && settings.message_previews && settings.taskbar_count && settings.menu_bar_count);
     }
 }

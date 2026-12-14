@@ -667,6 +667,7 @@ const desktop: DesktopSettings = {
   messagePreviews: true,
   closeToTray: true,
   taskbarCount: true,
+  menuBarCount: true,
   clipboardSync: false,
   clipboardSend: true,
   clipboardReceive: true,

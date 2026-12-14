@@ -4,7 +4,7 @@
 
 import type { SectionId } from "../lib/settingsNav";
 import { SLOTS } from "../lib/appearance";
-import { badgeSettingLabel, closeToTrayLabel } from "../lib/platform";
+import { badgeSettingLabel, closeToTrayLabel, isMac } from "../lib/platform";
 
 export type SettingEntry = {
   section: SectionId;
@@ -60,6 +60,9 @@ export const SETTINGS_INDEX: SettingEntry[] = [
 
   { section: "computer", label: "Start omnia with the Computer", keywords: "windows mac macos login startup sign in log in dock menu bar", anchor: "computer-start" },
   { section: "computer", label: badgeSettingLabel(), keywords: "badge launcher taskbar mac macos dock menu bar", anchor: "computer-taskbar" },
+  ...(isMac()
+    ? [{ section: "computer", label: "Show Unread Count in the Menu Bar", keywords: "badge number mac macos status bar tray", anchor: "computer-menu-bar-count" } as SettingEntry]
+    : []),
   { section: "computer", label: "Clipboard Sync", keywords: "copy paste devices images files folders wayland", anchor: "computer-clipboard" },
   { section: "computer", label: "Clipboard Sync Status", keywords: "clipboard health active error sent received", anchor: "computer-clipboard-status" },
   { section: "computer", label: "Send Clipboard", keywords: "clipboard direction upload share", anchor: "computer-clipboard-send" },

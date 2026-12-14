@@ -222,6 +222,8 @@ export type DesktopSettings = {
   closeToTray: boolean;
   /** The unread count on the taskbar button. */
   taskbarCount: boolean;
+  /** macOS: the unread count beside the menu bar icon. */
+  menuBarCount: boolean;
   /** Clipboard sync: copied text, images, and files go to other devices, and theirs arrive here (off by default). */
   clipboardSync: boolean;
   /** Share clipboard changes from this computer to other devices (on by default when Clipboard sync is enabled). */
@@ -299,6 +301,7 @@ export type DesktopChange =
         | "messagePreviews"
         | "closeToTray"
         | "taskbarCount"
+        | "menuBarCount"
         | "clipboardSync"
         | "clipboardSend"
         | "clipboardReceive"

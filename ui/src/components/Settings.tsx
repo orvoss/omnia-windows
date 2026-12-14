@@ -52,6 +52,7 @@ import {
   closeToTrayDetail,
   closeToTrayLabel,
   formatShortcut,
+  isMac,
   startAtLoginDetail,
   startAtLoginLabel,
   systemLanguageLabel,
@@ -612,6 +613,15 @@ export function Settings(props: { onClose: () => void }) {
                         checked={s().taskbarCount}
                         onChange={(on) => toggle("taskbarCount", "taskbarCount", on)}
                       />
+                      <Show when={isMac() && s().hasTray}>
+                        <Toggle
+                          id="computer-menu-bar-count"
+                          label="Show Unread Count in the Menu Bar"
+                          detail="The number beside omnia's menu bar icon."
+                          checked={s().menuBarCount}
+                          onChange={(on) => toggle("menuBarCount", "menuBarCount", on)}
+                        />
+                      </Show>
                       <Toggle
                         id="computer-clipboard"
                         label="Clipboard Sync"
