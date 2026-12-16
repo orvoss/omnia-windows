@@ -25,7 +25,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' data: blob: omnia-media: http://omnia-media.localhost https://tile.openstreetmap.org https://static.klipy.com https://fonts.gstatic.com/s/e/notoemoji/; media-src 'self' blob: omnia-media: http://omnia-media.localhost omnia-stream: http://omnia-stream.localhost http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
+      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' data: blob: omnia-media: http://omnia-media.localhost https://tile.openstreetmap.org https://static.klipy.com https://fonts.gstatic.com/s/e/notoemoji/ https://open-vsx.org; media-src 'self' blob: omnia-media: http://omnia-media.localhost omnia-stream: http://omnia-stream.localhost http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
     }
   },
   "bundle": {

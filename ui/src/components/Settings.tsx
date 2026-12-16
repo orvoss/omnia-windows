@@ -145,6 +145,7 @@ export function Settings(props: { onClose: () => void }) {
   const [narrow, setNarrow] = createSignal(mq?.matches ?? false);
   // In one column: whether the page (not the list of sections) shows.
   const [showPage, setShowPage] = createSignal(false);
+  const [adsResetKey, setAdsResetKey] = createSignal(0);
   let searchBox: HTMLInputElement | undefined;
   let scroller: HTMLDivElement | undefined;
 
@@ -163,8 +164,12 @@ export function Settings(props: { onClose: () => void }) {
       e.preventDefault();
       e.stopPropagation();
       if (action === "clear-search") setQuery("");
-      else if (action === "back") setShowPage(false);
-      else props.onClose();
+      else {
+        const subpageBack = document.querySelector<HTMLButtonElement>("[data-settings-subpage-back]");
+        if (subpageBack) subpageBack.click();
+        else if (action === "back") setShowPage(false);
+        else props.onClose();
+      }
     };
     // Capturing, so what's behind Settings (the chat's side pane, selecting chats) doesn't take the Esc too.
     window.addEventListener("keydown", onKey, true);
@@ -211,6 +216,7 @@ export function Settings(props: { onClose: () => void }) {
   createEffect(on(query, () => setPicked(0)));
 
   function show(kind: SectionId, anchor?: string, focus = false) {
+    if (kind === "ads") setAdsResetKey((k) => k + 1);
     rememberSection(kind);
     setShowPage(true);
     reveal(anchor, () => scroller, focus);
@@ -552,7 +558,7 @@ export function Settings(props: { onClose: () => void }) {
                   </section>
                 </Match>
                 <Match when={section() === "ads"}>
-                  <AdBlockingSettings onError={setError} />
+                  <AdBlockingSettings onError={setError} resetKey={adsResetKey()} />
                 </Match>
                 <Match when={section() === "reactions"}>
                   <section>

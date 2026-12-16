@@ -80,10 +80,9 @@ export function overLimit(imported: VsCodeTheme[], themes: VsCodeTheme[]): boole
   return names.size > MAX_THEMES;
 }
 
-/** Imports the themes in a file (all of them), on every device; empty if it has none. */
-export async function importThemeFile(file: File): Promise<LibraryTheme[]> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const themes = readThemeFile(bytes, file.name);
+/** Imports the themes in raw `.json` or `.vsix` bytes (all of them), on every device; empty if it has none. */
+export async function importThemeBytes(bytes: Uint8Array, fileName: string | null): Promise<LibraryTheme[]> {
+  const themes = readThemeFile(bytes, fileName);
   if (themes.length) {
     if (overLimit(library(), themes)) throw new Error(`omnia keeps at most ${MAX_THEMES} imported themes. Remove some first.`);
     await core.addThemes(themes);
@@ -91,6 +90,11 @@ export async function importThemeFile(file: File): Promise<LibraryTheme[]> {
     await core.changeSettings({ type: "addThemes", themes: themes.filter((t) => !BUILT_IN_NAMES.has(t.name)).map(syncedForm) });
   }
   return themes;
+}
+
+/** Imports the themes in a file (all of them), on every device; empty if it has none. */
+export async function importThemeFile(file: File): Promise<LibraryTheme[]> {
+  return importThemeBytes(new Uint8Array(await file.arrayBuffer()), file.name);
 }
 
 /** Removes an imported theme on every device. */

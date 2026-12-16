@@ -196,6 +196,22 @@ pub fn remove_theme(name: String) -> Result<(), String> {
     omnia_core::matrix::themes::remove(&name).map_err(shown)
 }
 
+/// Searches Open VSX for VS Code colour theme extensions (or lists popular themes when `query` is empty).
+#[tauri::command]
+pub async fn search_marketplace_themes(
+    query: String,
+    offset: u32,
+) -> Result<omnia_core::theme_marketplace::MarketplacePage, String> {
+    omnia_core::theme_marketplace::search(&query, offset).await.map_err(shown)
+}
+
+/// Downloads a `.vsix` package from Open VSX and returns its raw bytes to the UI for theme parsing.
+#[tauri::command]
+pub async fn download_marketplace_theme(url: String) -> Result<tauri::ipc::Response, String> {
+    let bytes = omnia_core::theme_marketplace::download_vsix(&url).await.map_err(shown)?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 /// Changes omnia's synced settings; see `SettingsChange` for what the UI can send.
 #[tauri::command]
 pub async fn change_settings(state: State<'_, AppState>, change: SettingsChange) -> Result<(), String> {

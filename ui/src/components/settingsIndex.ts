@@ -35,6 +35,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
 
   { section: "appearance", label: "Light, Dark or Like the Computer", keywords: "mode theme night day system", anchor: "appearance-mode" },
   { section: "appearance", label: "Colour Theme", keywords: "color vs code import vsix json open vsx t3 code", anchor: "appearance-theme" },
+  { section: "appearance", label: "Theme Marketplace", keywords: "browse find more themes open vsx download install vsix", anchor: "appearance-marketplace" },
   { section: "appearance", label: "Save as a new theme", keywords: "colour color export", anchor: "appearance-save-theme" },
   ...SLOTS.map((s) => ({
     section: "appearance" as const,

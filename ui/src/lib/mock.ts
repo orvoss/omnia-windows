@@ -1433,6 +1433,8 @@ export const mockCore = {
   removeTheme: async (name: string) => {
     mockThemes = mockThemes.filter((t) => t.name !== name);
   },
+  searchMarketplaceThemes: async () => ({ themes: [], total: 0, nextOffset: 0, hasMore: false }),
+  downloadMarketplaceTheme: async () => new ArrayBuffer(0),
   setAppearance: async (appearance: Appearance) => {
     mockAppearance = { ...appearance, changedAt: Date.now() };
     emit({ type: "appearance", appearance: mockAppearance });

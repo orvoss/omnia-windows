@@ -534,6 +534,104 @@ div.settings-switch {
   text-overflow: ellipsis;
 }
 
+/* Clickable menu rows inside a settings group (e.g. Ad Blocking drill-down menus). */
+.settings-menu-row {
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.settings-menu-row:hover {
+  background: var(--hover);
+}
+.settings-menu-row-end {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.settings-count-pill {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Drill-down sub-page inside a settings section. */
+.settings-subpage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.settings-subpage-head {
+  display: flex;
+  align-items: center;
+}
+.settings-subpage-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.settings-subpage-back:hover {
+  background: var(--hover);
+}
+.settings-subpage-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.settings-subpage-title h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.settings-subpage-filter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: var(--text-secondary);
+}
+.settings-subpage-filter > svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+.settings-subpage-filter .field {
+  width: 100%;
+  padding-left: 32px;
+  padding-right: 30px;
+}
+.settings-subpage-filter-clear {
+  position: absolute;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+}
+
 /* Account: the photo, name and ID as the first row of the group. */
 .settings-group > .profile-hero {
   display: grid;

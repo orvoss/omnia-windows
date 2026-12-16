@@ -14,6 +14,7 @@ pub mod gifs;
 pub mod matrix;
 pub mod omnia;
 pub mod server;
+pub mod theme_marketplace;
 
 pub use events::{CoreEvent, Sink};
 pub use matrix::Omnia;

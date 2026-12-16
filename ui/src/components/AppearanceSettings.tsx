@@ -1,9 +1,11 @@
 import { For, Show, createSignal } from "solid-js";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { core, errorText } from "../lib/core";
 import {
-  DEFAULT_APPEARANCE,
   SLOTS,
   appearance,
+  contentOn,
+  pageIsLight,
   parseTyped,
   presetArgb,
   setAppearance,
@@ -13,8 +15,10 @@ import {
   type Theme,
 } from "../lib/appearance";
 import { hasThemeToSave, importThemeFile, library, offeredThemes, removeTheme, saveAsTheme, savedThemeNameProblem } from "../lib/themes";
-import { forcesMode, syncedForm, type LibraryTheme, type VsCodeTheme } from "../lib/vscode-theme";
+import { cssColor, forcesMode, syncedForm, themeInMode, themeRoles, type LibraryTheme, type VsCodeTheme } from "../lib/vscode-theme";
+import { Icon } from "./Icon";
 import { ThemePicker } from "./ThemePicker";
+import { OPEN_VSX_THEMES_URL, ThemeMarketplaceDialog } from "./ThemeMarketplaceDialog";
 import { openContextMenu } from "../lib/overlays";
 import { reactionAnimation, setReactionAnimation } from "../lib/reactionBurst";
 import { cleanLayout, setCleanLayout } from "../lib/layoutStyle";
@@ -27,15 +31,35 @@ export const THEMES: { theme: Theme; label: string }[] = [
   { theme: "dark", label: "Dark" },
 ];
 
+/** The live colour a colour-slot well displays when it's using the active theme's default. */
+function defaultSlotSwatch(slot: ColorSlot, current: Appearance, light: boolean): string {
+  switch (slot) {
+    case "accent":
+      return "var(--accent)";
+    case "myBubble":
+      return "var(--bubble-own)";
+    case "otherBubble":
+      return "var(--bubble-other)";
+    case "darkBackground":
+      if (!light) return "var(--canvas)";
+      if (current.theme) return cssColor(themeRoles(themeInMode(current.theme, false)).canvas);
+      return "#0b0b10";
+    case "lightBackground":
+      if (light) return "var(--canvas)";
+      if (current.theme) return cssColor(themeRoles(themeInMode(current.theme, true)).canvas);
+      return "#ffffff";
+  }
+}
+
 /**
- * Settings → Colours and chat style, like the phone's `OmniaAppearanceDialog`: the accent, both bubbles, the
- * backgrounds and whether messages show their time (synced with the phone, the newest change wins), and the theme
- * (this computer's). Every change applies straight away.
+ * Settings → Appearance: light/dark mode, VS Code colour themes (with in-app Open VSX marketplace + local import),
+ * refined per-slot colour overrides with a framed live chat preview, and chat style toggles.
  */
 export function AppearanceSettings(props: { theme: Theme; onTheme: (theme: Theme) => void; onError: (message: string | null) => void }) {
-  // The slot whose custom colour is being typed.
-  const [custom, setCustom] = createSignal<ColorSlot | null>(null);
+  // Which colour slot's inline editor drawer is open (one at a time).
+  const [openSlot, setOpenSlot] = createSignal<ColorSlot | null>(null);
   const [typed, setTyped] = createSignal("");
+  const [marketplaceOpen, setMarketplaceOpen] = createSignal(false);
 
   async function update(change: (a: Appearance) => Appearance) {
     const before = appearance();
@@ -51,6 +75,11 @@ export function AppearanceSettings(props: { theme: Theme; onTheme: (theme: Theme
   }
 
   const pick = (slot: ColorSlot, color: string | null) => update((a) => ({ ...a, [slot]: color }));
+
+  const hasCustomColors = () => {
+    const a = appearance();
+    return !!(a.accent || a.myBubble || a.otherBubble || a.darkBackground || a.lightBackground);
+  };
 
   // VS Code colour themes: the one in use syncs; a .vsix with several themes asks which (all are imported).
   const [choices, setChoices] = createSignal<LibraryTheme[] | null>(null);
@@ -118,20 +147,38 @@ export function AppearanceSettings(props: { theme: Theme; onTheme: (theme: Theme
     });
   }
 
-  function openCustom(slot: ColorSlot) {
-    setCustom(slot);
+  function toggleSlot(slot: ColorSlot) {
+    if (openSlot() === slot) {
+      setOpenSlot(null);
+      return;
+    }
+    setOpenSlot(slot);
     const current = appearance()[slot];
     setTyped(current ? shownHex(current) : "");
   }
 
-  function submitCustom(e: Event) {
-    e.preventDefault();
-    const slot = custom();
-    const color = parseTyped(typed());
-    if (!slot || !color) return;
-    pick(slot, color);
-    setCustom(null);
+  function pickPreset(slot: ColorSlot, hex: string) {
+    setTyped(hex.toUpperCase());
+    void pick(slot, presetArgb(hex));
   }
+
+  function clearSlot(slot: ColorSlot) {
+    if (openSlot() === slot) setTyped("");
+    void pick(slot, null);
+  }
+
+  function submitCustom(e: Event, slot: ColorSlot) {
+    e.preventDefault();
+    const color = parseTyped(typed());
+    if (!color) return;
+    setTyped(shownHex(color));
+    void pick(slot, color);
+  }
+
+  const pickerValue = () => {
+    const clean = typed().trim().replace(/^#/, "");
+    return /^[0-9a-f]{6}$/i.test(clean) ? `#${clean.toLowerCase()}` : "#8b5cf6";
+  };
 
   return (
     <div class="appearance-settings">
@@ -167,11 +214,34 @@ export function AppearanceSettings(props: { theme: Theme; onTheme: (theme: Theme
           </div>
         </div>
       </section>
+
       <section>
-        <h3 id="setting-appearance-theme">Colour Theme</h3>
+        <div class="appearance-title">
+          <h3 id="setting-appearance-theme">Colour Theme</h3>
+          <div class="appearance-title-actions">
+            <button
+              type="button"
+              class="button secondary appearance-icon-btn"
+              id="setting-appearance-marketplace"
+              onClick={() => setMarketplaceOpen(true)}
+            >
+              <Icon name="search" size={14} />
+              Browse themes…
+            </button>
+            <button
+              type="button"
+              class="button secondary appearance-icon-btn"
+              title="Browse VS Code themes on Open VSX in your browser"
+              onClick={() => void openUrl(OPEN_VSX_THEMES_URL).catch((e) => props.onError(errorText(e)))}
+            >
+              Open VSX
+              <Icon name="openWith" size={13} />
+            </button>
+          </div>
+        </div>
         <p class="settings-note settings-lead">
-          VS Code colour themes: import a theme's .json or an extension's .vsix (e.g. from Open VSX), and it's on all your devices. T3 Code's themes follow
-          light or dark; one that has only one mode sets it. Right-click an imported or saved one to remove it.
+          VS Code colour themes sync to all your devices. Browse Open VSX in omnia, or import a theme's .json or extension's .vsix file. Right-click an
+          imported or saved theme to remove it.
         </p>
         <div class="appearance-slot">
           <ThemePicker
@@ -212,6 +282,7 @@ export function AppearanceSettings(props: { theme: Theme; onTheme: (theme: Theme
           </Show>
         </div>
       </section>
+
       <section>
         <div class="appearance-title">
           <h3>Colours</h3>
@@ -228,11 +299,28 @@ export function AppearanceSettings(props: { theme: Theme; onTheme: (theme: Theme
             >
               Save as a new theme…
             </button>
-            <button class="button secondary" id="setting-appearance-reset" onClick={() => update((a) => ({ ...DEFAULT_APPEARANCE, mode: a.mode }))}>
+            <button
+              class="button secondary"
+              id="setting-appearance-reset"
+              disabled={!hasCustomColors()}
+              title="Reset colour overrides back to the active theme's defaults"
+              onClick={() => {
+                setOpenSlot(null);
+                void update((a) => ({
+                  ...a,
+                  accent: null,
+                  myBubble: null,
+                  otherBubble: null,
+                  darkBackground: null,
+                  lightBackground: null,
+                }));
+              }}
+            >
               Reset
             </button>
           </div>
         </div>
+
         <Show when={saveName() !== null}>
           <div class="appearance-save">
             <form class="appearance-custom" onSubmit={submitSave}>
@@ -271,89 +359,137 @@ export function AppearanceSettings(props: { theme: Theme; onTheme: (theme: Theme
             </small>
           </div>
         </Show>
-        <div class="settings-group">
-          <div class="appearance-preview" aria-hidden="true">
-            <span class="appearance-bubble other">Hey! Are we still on for tonight?</span>
-            <span class="appearance-bubble own">Yes, see you at 7</span>
-            <span class="appearance-link">A link looks like this</span>
+
+        <div class="appearance-preview-frame" aria-hidden="true">
+          <div class="appearance-preview-bar">
+            <span class="appearance-preview-contact">
+              <span class="appearance-preview-avatar">A</span>
+              <span class="appearance-preview-name">Alex</span>
+            </span>
+            <span class="appearance-preview-badge">2</span>
           </div>
+          <div class="appearance-preview">
+            <div class="appearance-bubble other">
+              <span>Hey! Are we still on for tonight?</span>
+              <span class="appearance-link">bistro.example/menu</span>
+            </div>
+            <div class="appearance-bubble own">Yes, see you at 7</div>
+          </div>
+        </div>
+
+        <div class="settings-group">
           <For each={SLOTS}>
             {(slot) => {
               const selected = () => appearance()[slot.slot];
-              const isCustom = () => {
-                const s = selected();
-                return s !== null && !slot.presets.some((p) => presetArgb(p) === s);
-              };
+              const isOpen = () => openSlot() === slot.slot;
+              const swatchColor = () => (selected() ? shownHex(selected()!) : defaultSlotSwatch(slot.slot, appearance(), pageIsLight()));
               return (
-                <div class="appearance-slot" id={`setting-appearance-${slot.slot}`}>
-                  <div class="settings-switch-text">
-                    {slot.title}
-                    <Show when={slot.detail}>
-                      <small>{slot.detail}</small>
-                    </Show>
-                  </div>
-                  <div class="appearance-swatches">
-                    <button class="chip" classList={{ selected: selected() === null }} onClick={() => pick(slot.slot, null)}>
-                      Default
+                <div class="appearance-color-row" classList={{ open: isOpen() }} id={`setting-appearance-${slot.slot}`}>
+                  <div class="appearance-color-head">
+                    <button
+                      type="button"
+                      class="appearance-color-trigger"
+                      aria-expanded={isOpen()}
+                      onClick={() => toggleSlot(slot.slot)}
+                    >
+                      <span class="settings-switch-text">
+                        {slot.title}
+                        <Show when={slot.detail}>
+                          <small>{slot.detail}</small>
+                        </Show>
+                      </span>
+                      <span class="appearance-color-pill" classList={{ customised: selected() !== null }}>
+                        <span class="appearance-color-dot" style={{ background: swatchColor() }} />
+                        <span class="appearance-color-label">{selected() ? shownHex(selected()!) : "Default"}</span>
+                        <span class="appearance-color-chevron" aria-hidden="true">
+                          <Icon name="chevronRight" size={14} />
+                        </span>
+                      </span>
                     </button>
-                    <For each={slot.presets}>
-                      {(preset) => (
-                        <button
-                          class="swatch"
-                          classList={{ selected: selected() === presetArgb(preset) }}
-                          style={{ background: preset }}
-                          aria-label={preset}
-                          title={preset}
-                          onClick={() => pick(slot.slot, presetArgb(preset))}
-                        />
-                      )}
-                    </For>
-                    <Show when={isCustom()}>
+                    <Show when={selected() !== null}>
                       <button
-                        class="swatch selected"
-                        style={{ background: shownHex(selected()!) }}
-                        title={shownHex(selected()!)}
-                        onClick={() => openCustom(slot.slot)}
-                      />
+                        type="button"
+                        class="icon-button appearance-color-clear"
+                        title={`Reset ${slot.title} to default`}
+                        aria-label={`Reset ${slot.title} to default`}
+                        onClick={() => clearSlot(slot.slot)}
+                      >
+                        <Icon name="close" size={13} />
+                      </button>
                     </Show>
-                    <button class="chip" title="Type a colour" onClick={() => openCustom(slot.slot)}>
-                      #
-                    </button>
                   </div>
-                  <Show when={custom() === slot.slot}>
-                    <form class="appearance-custom" onSubmit={submitCustom}>
-                      <input
-                        class="field"
-                        placeholder="#8B5CF6"
-                        aria-label={`${slot.title}: a colour code`}
-                        value={typed()}
-                        onInput={(e) => setTyped(e.currentTarget.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Escape") {
-                            e.stopPropagation();
-                            setCustom(null);
-                          }
-                        }}
-                        ref={(el) => queueMicrotask(() => el.focus())}
-                      />
-                      <input
-                        type="color"
-                        class="appearance-picker"
-                        aria-label={`${slot.title}: pick a colour`}
-                        title="Pick a colour"
-                        value={/^#?[0-9a-f]{6}$/i.test(typed().trim()) ? `#${typed().trim().replace("#", "").toLowerCase()}` : "#8b5cf6"}
-                        onInput={(e) => setTyped(e.currentTarget.value.toUpperCase())}
-                      />
-                      <button class="button" type="submit" disabled={!parseTyped(typed())}>
-                        Use
-                      </button>
-                      <button class="button quiet" type="button" onClick={() => setCustom(null)}>
-                        Cancel
-                      </button>
-                    </form>
-                    <Show when={typed().trim() && !parseTyped(typed())}>
-                      <small class="error">A colour code is 6 hex digits, like #8B5CF6.</small>
-                    </Show>
+
+                  <Show when={isOpen()}>
+                    <div class="appearance-color-drawer">
+                      <div class="appearance-swatches">
+                        <button
+                          type="button"
+                          class="appearance-default-btn"
+                          classList={{ selected: selected() === null }}
+                          onClick={() => clearSlot(slot.slot)}
+                        >
+                          Default
+                        </button>
+                        <For each={slot.presets}>
+                          {(preset) => {
+                            const active = () => selected() === presetArgb(preset);
+                            return (
+                              <button
+                                type="button"
+                                class="swatch"
+                                classList={{ selected: active() }}
+                                style={{ background: preset, color: contentOn(presetArgb(preset)) }}
+                                aria-label={preset}
+                                aria-pressed={active()}
+                                title={preset}
+                                onClick={() => pickPreset(slot.slot, preset)}
+                              >
+                                <Show when={active()}>
+                                  <Icon name="check" size={12} />
+                                </Show>
+                              </button>
+                            );
+                          }}
+                        </For>
+                      </div>
+
+                      <form class="appearance-custom" onSubmit={(e) => submitCustom(e, slot.slot)}>
+                        <span class="appearance-custom-label">Custom</span>
+                        <input
+                          type="color"
+                          class="appearance-picker"
+                          aria-label={`${slot.title}: pick a colour`}
+                          title="Pick a colour"
+                          value={pickerValue()}
+                          onInput={(e) => {
+                            const hex = e.currentTarget.value.toUpperCase();
+                            setTyped(hex);
+                            const parsed = parseTyped(hex);
+                            if (parsed) void pick(slot.slot, parsed);
+                          }}
+                        />
+                        <input
+                          class="field appearance-hex-field"
+                          placeholder="#8B5CF6"
+                          aria-label={`${slot.title}: a colour code`}
+                          spellcheck={false}
+                          value={typed()}
+                          onInput={(e) => setTyped(e.currentTarget.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") {
+                              e.stopPropagation();
+                              setOpenSlot(null);
+                            }
+                          }}
+                        />
+                        <button class="button secondary" type="submit" disabled={!parseTyped(typed())}>
+                          Apply
+                        </button>
+                        <Show when={typed().trim() && !parseTyped(typed())}>
+                          <small class="error">Use 6 hex digits, like #8B5CF6.</small>
+                        </Show>
+                      </form>
+                    </div>
                   </Show>
                 </div>
               );
@@ -361,6 +497,7 @@ export function AppearanceSettings(props: { theme: Theme; onTheme: (theme: Theme
           </For>
         </div>
       </section>
+
       <section>
         <h3>Chat Style</h3>
         <div class="settings-group">
@@ -406,6 +543,15 @@ export function AppearanceSettings(props: { theme: Theme; onTheme: (theme: Theme
           computer's.
         </p>
       </section>
+
+      <Show when={marketplaceOpen()}>
+        <ThemeMarketplaceDialog
+          selected={appearance().theme}
+          onSelect={selectTheme}
+          onImportFile={() => fileInput.click()}
+          onClose={() => setMarketplaceOpen(false)}
+        />
+      </Show>
     </div>
   );
 }

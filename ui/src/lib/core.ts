@@ -590,6 +590,28 @@ export type MyProfile = { displayName: string | null; avatar: string | null };
 export type AppInfo = { version: string; source: string; homeserver: string };
 export type UpdateInfo = { version: string; notes: string | null };
 
+/** core/src/theme_marketplace.rs. */
+export type MarketplaceTheme = {
+  id: string;
+  namespace: string;
+  name: string;
+  displayName: string;
+  description: string;
+  version: string;
+  downloads: number;
+  verified: boolean;
+  iconUrl: string | null;
+  downloadUrl: string;
+  pageUrl: string;
+};
+
+export type MarketplacePage = {
+  themes: MarketplaceTheme[];
+  total: number;
+  nextOffset: number;
+  hasMore: boolean;
+};
+
 const realCore = {
   appInfo: () => invoke<AppInfo>("app_info"),
   /** The last day's WhatsApp statuses, by person. */
@@ -863,6 +885,10 @@ const realCore = {
   /** Keeps imported themes (each replacing one with the same name). */
   addThemes: (themes: LibraryTheme[]) => invoke<void>("add_themes", { themes }),
   removeTheme: (name: string) => invoke<void>("remove_theme", { name }),
+  /** Searches Open VSX for VS Code colour theme extensions (or lists popular ones when `query` is empty). */
+  searchMarketplaceThemes: (query: string, offset = 0) => invoke<MarketplacePage>("search_marketplace_themes", { query, offset }),
+  /** Downloads an Open VSX `.vsix` package as raw bytes for local theme parsing. */
+  downloadMarketplaceTheme: (url: string) => invoke<ArrayBuffer>("download_marketplace_theme", { url }),
   desktopSettings: () => invoke<DesktopSettings>("desktop_settings"),
   /** Live Clipboard Sync health, recent activity, and bounded ring buffer of received items. */
   clipboardSyncStatus: () => invoke<ClipboardSyncStatus>("clipboard_sync_status"),

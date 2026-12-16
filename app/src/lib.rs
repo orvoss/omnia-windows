@@ -137,6 +137,8 @@ pub fn run() {
             commands::themes,
             commands::add_themes,
             commands::remove_theme,
+            commands::search_marketplace_themes,
+            commands::download_marketplace_theme,
             commands::set_pinned,
             commands::set_low_priority,
             commands::open_room,
