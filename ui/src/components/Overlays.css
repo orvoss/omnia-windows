@@ -21,6 +21,7 @@
   max-width: min(320px, calc(100vw - 16px));
   max-height: calc(100vh - 8px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);

@@ -74,6 +74,15 @@ impl ServerApi {
     }
 }
 
+/// Whether a call that failed with `error` may work later: the server couldn't be reached, or is busy or broken (not a
+/// refusal, which would only be repeated).
+pub fn is_temporary(error: &anyhow::Error) -> bool {
+    match error.downcast_ref::<HttpStatus>() {
+        Some(HttpStatus(code, _)) => matches!(code, 408 | 429) || *code >= 500,
+        None => error.downcast_ref::<reqwest::Error>().is_some_and(|e| !e.is_builder() && !e.is_decode()),
+    }
+}
+
 /// `text` as one URL path segment (room and event ids have `!`, `$`, `:` and `/` in them).
 pub fn segment(text: &str) -> String {
     let mut out = String::new();

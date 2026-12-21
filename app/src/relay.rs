@@ -12,11 +12,15 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 #[cfg(target_os = "linux")]
 use omnia_core::omnia::relay::sha256_hex;
-use omnia_core::omnia::relay::{format_size, pack_paths_as_zip};
+use omnia_core::omnia::relay::{
+    CopyOrder, MAX_BUNDLE_FILES, MAX_CLIPBOARD_CHARS, PackError, clipboard_retry_delay, format_size, pack_paths_as_zip,
+};
+use omnia_core::Omnia;
+use omnia_core::server::is_temporary;
 use tauri::{AppHandle, Manager};
 
 use crate::AppState;
@@ -162,65 +166,142 @@ pub fn start(app: &AppHandle) {
     let _ = app;
 }
 
-/// Sends `text`, just copied here, to the other devices if Clipboard sync + Send are on.
-fn send_text(app: &AppHandle, text: String) {
-    let settings = app.state::<Desktop>().settings();
-    if !settings.clipboard_sync || !settings.clipboard_send {
-        return;
+/// The order of the copies made here and received from other devices.
+static COPIES: CopyOrder = CopyOrder::new();
+
+/// An item came from another device: a copy that couldn't be sent yet is older, and isn't tried again.
+pub fn newer_item_received() {
+    COPIES.start();
+}
+
+/// A copy to send to the other devices.
+enum Outgoing {
+    Text(String),
+    Binary { is_image: bool, bytes: Vec<u8>, mime: String, name: String, file_count: Option<usize> },
+}
+
+impl Outgoing {
+    fn kind(&self) -> &'static str {
+        match self {
+            Self::Text(_) => "text",
+            Self::Binary { is_image: true, .. } => "image",
+            Self::Binary { .. } => "file",
+        }
     }
+
+    /// What Settings shows once it's sent.
+    fn label(&self) -> String {
+        match self {
+            Self::Text(text) => text.trim().replace('\n', " ").chars().take(80).collect(),
+            Self::Binary { name, bytes, .. } => format!("{name} \u{b7} {}", format_size(bytes.len())),
+        }
+    }
+
+    async fn send(&self, omnia: &Omnia) -> anyhow::Result<bool> {
+        match self {
+            Self::Text(text) => omnia.send_clipboard(text).await,
+            Self::Binary { is_image: true, bytes, mime, name, .. } => omnia.send_clipboard_image(bytes.clone(), mime, name).await,
+            Self::Binary { bytes, mime, name, file_count, .. } => omnia.send_clipboard_file(bytes.clone(), mime, name, *file_count).await,
+        }
+    }
+}
+
+/// Sends `copy`. While the server can't be reached it's tried again for a few minutes ([`clipboard_retry_delay`]), unless
+/// there's a newer copy by then or sending was turned off (the core then leaves it alone).
+fn send(app: &AppHandle, copy: Outgoing) {
+    let number = COPIES.start();
+    let copied_at = now_ms();
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let Some(omnia) = app.state::<AppState>().omnia.read().await.clone() else { return };
-        match omnia.send_clipboard(&text).await {
-            Ok(true) => {
-                let preview: String = text.trim().replace('\n', " ").chars().take(80).collect();
-                crate::desktop::record_clipboard_sent(&app, preview);
+        let mut failures = 0;
+        loop {
+            let Some(omnia) = app.state::<AppState>().omnia.read().await.clone() else { return };
+            let error = match copy.send(&omnia).await {
+                Ok(sent) => {
+                    if sent {
+                        crate::desktop::record_clipboard_sent(&app, copy.label());
+                    }
+                    return;
+                }
+                Err(e) => e,
+            };
+            drop(omnia);
+            failures += 1;
+            // The content itself is never logged.
+            tracing::warn!("Couldn't share the copied {} (try {failures}): {error:#}", copy.kind());
+            let delay = if is_temporary(&error) {
+                clipboard_retry_delay(failures, Duration::from_millis(now_ms().saturating_sub(copied_at)))
+            } else {
+                None
+            };
+            if failures == 1 {
+                let again = if delay.is_some() { " Trying again for a few minutes." } else { "" };
+                crate::desktop::notify_clipboard_error(&app, &format!("Couldn't send copied {} to your other devices.{again}", copy.kind()));
             }
-            Ok(false) => {}
-            Err(e) => {
-                // The text itself is never logged.
-                tracing::warn!("Couldn't share the copied text: {e:#}");
-                crate::desktop::notify_clipboard_error(&app, "Couldn't send copied text to your other devices.");
+            let Some(delay) = delay else { return };
+            tokio::time::sleep(delay).await;
+            // The computer may have slept meanwhile.
+            let too_old = clipboard_retry_delay(1, Duration::from_millis(now_ms().saturating_sub(copied_at))).is_none();
+            if too_old || !COPIES.is_newest(number) {
+                return;
             }
         }
     });
+}
+
+/// Sends `text`, just copied here, to the other devices if Clipboard sync + Send are on.
+fn send_text(app: &AppHandle, text: String) {
+    let settings = app.state::<Desktop>().settings();
+    if !settings.clipboard_sync || !settings.clipboard_send || text.trim().is_empty() {
+        return;
+    }
+    if text.chars().count() > MAX_CLIPBOARD_CHARS {
+        COPIES.start();
+        crate::desktop::notify_clipboard_error(app, "The copied text is too long to sync (100,000 character limit).");
+        return;
+    }
+    send(app, Outgoing::Text(text));
 }
 
 /// Sends an image (`is_image = true`) or file/bundle (`is_image = false`), just copied here, to the other devices.
 fn send_binary(app: &AppHandle, is_image: bool, bytes: Vec<u8>, mime: String, name: String, file_count: Option<usize>) {
     let settings = app.state::<Desktop>().settings();
     let allowed = if is_image { settings.clipboard_images } else { settings.clipboard_files };
-    let max_bytes = settings.max_blob_bytes();
-    if !settings.clipboard_sync || !settings.clipboard_send || !allowed || bytes.is_empty() || bytes.len() > max_bytes {
+    if !settings.clipboard_sync || !settings.clipboard_send || !allowed || bytes.is_empty() {
         return;
     }
-    let size = bytes.len();
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let Some(omnia) = app.state::<AppState>().omnia.read().await.clone() else { return };
-        let res = if is_image {
-            omnia.send_clipboard_image(bytes, &mime, &name).await
-        } else {
-            omnia.send_clipboard_file(bytes, &mime, &name, file_count).await
-        };
-        match res {
-            Ok(true) => {
-                crate::desktop::record_clipboard_sent(&app, format!("{name} \u{b7} {}", format_size(size)));
-            }
-            Ok(false) => {}
-            Err(e) => {
-                tracing::warn!("Couldn't share the copied {}: {e:#}", if is_image { "image" } else { "file" });
-                crate::desktop::notify_clipboard_error(
-                    &app,
-                    if is_image {
-                        "Couldn't send copied image to your other devices."
-                    } else {
-                        "Couldn't send copied file to your other devices."
-                    },
-                );
-            }
+    if bytes.len() > settings.max_blob_bytes() {
+        cannot_send(app, is_image, PackError::TooLarge);
+        return;
+    }
+    send(app, Outgoing::Binary { is_image, bytes, mime, name, file_count });
+}
+
+/// Says why a copied image or file isn't sent, if that kind is synced at all.
+fn cannot_send(app: &AppHandle, is_image: bool, why: PackError) {
+    let settings = app.state::<Desktop>().settings();
+    let allowed = if is_image { settings.clipboard_images } else { settings.clipboard_files };
+    if !settings.clipboard_sync || !settings.clipboard_send || !allowed {
+        return;
+    }
+    let detail = match why {
+        PackError::Nothing => return,
+        PackError::TooLarge => {
+            let what = if is_image { "image is" } else { "files are" };
+            format!("The copied {what} too large to sync ({} MB limit).", settings.max_blob_bytes() / (1024 * 1024))
         }
-    });
+        PackError::TooManyFiles => format!("Too many files to sync at once ({MAX_BUNDLE_FILES} file limit)."),
+    };
+    COPIES.start();
+    crate::desktop::notify_clipboard_error(app, &detail);
+}
+
+/// Reads and sends copied files, or says why they can't be sent.
+fn send_paths(app: &AppHandle, paths: &[PathBuf], max_bytes: usize) {
+    match read_paths_for_relay(paths, max_bytes) {
+        Ok(file) => send_binary(app, file.is_image, file.bytes, file.mime, file.name, file.file_count),
+        Err((is_image, why)) => cannot_send(app, is_image, why),
+    }
 }
 
 /// Prepared file or zipped multi-file/folder bundle ready for relay upload.
@@ -232,30 +313,31 @@ struct PreparedFile {
     file_count: Option<usize>,
 }
 
-/// Reads a single regular file within `max_bytes`, or zips multiple files and/or directories into a `.zip` bundle.
-fn read_paths_for_relay(paths: &[PathBuf], max_bytes: usize) -> Option<PreparedFile> {
-    if paths.is_empty() {
-        return None;
-    }
-    if paths.len() == 1
-        && let Ok(meta) = std::fs::symlink_metadata(&paths[0])
-        && !meta.file_type().is_symlink()
+/// Reads a single regular file within `max_bytes`, or zips multiple files and/or directories into a `.zip` bundle. The error
+/// says whether it's an image, and why it can't be sent.
+fn read_paths_for_relay(paths: &[PathBuf], max_bytes: usize) -> Result<PreparedFile, (bool, PackError)> {
+    if let [path] = paths
+        && let Ok(meta) = std::fs::symlink_metadata(path)
         && meta.is_file()
     {
-        if meta.len() == 0 || meta.len() > max_bytes as u64 {
-            return None;
-        }
-        let name = paths[0].file_name()?.to_string_lossy().into_owned();
-        let mime = mime_for_path(&paths[0]).to_owned();
+        let mime = mime_for_path(path).to_owned();
         let is_image = mime.starts_with("image/") && mime != "image/svg+xml";
-        let bytes = std::fs::read(&paths[0]).ok()?;
-        if bytes.is_empty() || bytes.len() > max_bytes {
-            return None;
+        if meta.len() > max_bytes as u64 {
+            return Err((is_image, PackError::TooLarge));
         }
-        return Some(PreparedFile { bytes, mime, name, is_image, file_count: None });
+        let nothing = (is_image, PackError::Nothing);
+        let name = path.file_name().ok_or(nothing)?.to_string_lossy().into_owned();
+        let bytes = std::fs::read(path).map_err(|_| nothing)?;
+        if bytes.is_empty() {
+            return Err(nothing);
+        }
+        if bytes.len() > max_bytes {
+            return Err((is_image, PackError::TooLarge));
+        }
+        return Ok(PreparedFile { bytes, mime, name, is_image, file_count: None });
     }
-    let (bytes, name, count) = pack_paths_as_zip(paths, max_bytes)?;
-    Some(PreparedFile { bytes, mime: "application/zip".to_owned(), name, is_image: false, file_count: Some(count) })
+    let (bytes, name, count) = pack_paths_as_zip(paths, max_bytes).map_err(|why| (false, why))?;
+    Ok(PreparedFile { bytes, mime: "application/zip".to_owned(), name, is_image: false, file_count: Some(count) })
 }
 
 #[cfg(target_os = "linux")]
@@ -379,22 +461,19 @@ fn watch_polling(app: AppHandle) {
             });
             match copied {
                 None => {}
-                Some(Copied::Files(files)) => {
-                    if let Some(prepared) = read_paths_for_relay(&files, max_bytes) {
-                        send_binary(&app, prepared.is_image, prepared.bytes, prepared.mime, prepared.name, prepared.file_count);
-                    }
-                }
+                Some(Copied::Files(files)) => send_paths(&app, &files, max_bytes),
                 Some(Copied::EncodedImage(bytes, mime, name)) => send_binary(&app, true, bytes, mime, name, None),
                 Some(Copied::RgbaImage(img, text)) => {
                     let mut png = Vec::new();
-                    if image::codecs::png::PngEncoder::new(&mut png)
+                    let encoded = image::codecs::png::PngEncoder::new(&mut png)
                         .write_image(&img.bytes, img.width as u32, img.height as u32, image::ExtendedColorType::Rgba8)
-                        .is_ok()
-                        && png.len() <= max_bytes
-                    {
+                        .is_ok();
+                    if encoded && png.len() <= max_bytes {
                         send_binary(&app, true, png, "image/png".to_owned(), "clipboard.png".to_owned(), None);
-                    } else if let Some(text) = text {
+                    } else if let Some(text) = text.filter(|t| !t.trim().is_empty()) {
                         send_text(&app, text);
+                    } else if encoded {
+                        cannot_send(&app, true, PackError::TooLarge);
                     }
                 }
                 Some(Copied::Text(text)) => send_text(&app, text),
@@ -430,7 +509,7 @@ fn watch_wayland(app: AppHandle) {
     use std::io::{BufRead, BufReader};
     use std::os::unix::process::CommandExt;
     use std::process::{Command, Stdio};
-    use std::time::{Duration, Instant};
+    use std::time::Instant;
 
     tracing::info!("Clipboard sync: using native Wayland wl-paste watcher");
     std::thread::spawn(move || {
@@ -443,7 +522,7 @@ fn watch_wayland(app: AppHandle) {
             let slept = POLLING.wait_until_active();
             if slept || !seeded {
                 // What was on the clipboard before (at startup, or copied while sharing was off) isn't sent.
-                last_hash = read_wayland_hash();
+                last_hash = read_wayland_hash(app.state::<Desktop>().settings().max_blob_bytes());
                 seeded = true;
             }
             if polling {
@@ -513,8 +592,20 @@ fn wl_paste_types() -> Vec<String> {
     String::from_utf8_lossy(&out.stdout).lines().map(|l| l.trim().to_owned()).filter(|l| !l.is_empty()).collect()
 }
 
+/// How much copied text is read: four bytes (the most UTF-8 uses) for each character of the longest text sent, so a text
+/// over this is always over that limit too.
 #[cfg(target_os = "linux")]
-fn wl_paste_bytes(mime: Option<&str>, max_bytes: usize) -> Option<Vec<u8>> {
+const MAX_WAYLAND_TEXT_BYTES: usize = MAX_CLIPBOARD_CHARS * 4;
+
+/// What `wl-paste` gave: all of it, or only its start when it's over the limit (enough to tell it from another copy).
+#[cfg(target_os = "linux")]
+struct Pasted {
+    bytes: Vec<u8>,
+    too_large: bool,
+}
+
+#[cfg(target_os = "linux")]
+fn wl_paste(mime: Option<&str>, max_bytes: usize) -> Option<Pasted> {
     use std::io::Read;
     use std::process::{Command, Stdio};
 
@@ -535,35 +626,34 @@ fn wl_paste_bytes(mime: Option<&str>, max_bytes: usize) -> Option<Vec<u8>> {
     if buf.len() > max_bytes {
         let _ = child.kill();
         let _ = child.wait();
-        return None;
+        return Some(Pasted { bytes: buf, too_large: true });
     }
     let status = child.wait().ok()?;
     if !status.success() || buf.is_empty() {
         return None;
     }
-    Some(buf)
+    Some(Pasted { bytes: buf, too_large: false })
 }
 
 #[cfg(target_os = "linux")]
-fn read_wayland_hash() -> Option<String> {
+fn read_wayland_hash(max_bytes: usize) -> Option<String> {
     let types = wl_paste_types();
     if types.iter().any(|t| is_sensitive_linux_mime(t)) {
         return None;
     }
-    let max_bytes = omnia_core::omnia::relay::MAX_CLIPBOARD_BLOB_BYTES;
     if types.iter().any(|t| t == "text/uri-list")
-        && let Some(raw) = wl_paste_bytes(Some("text/uri-list"), 256 * 1024)
+        && let Some(raw) = wl_paste(Some("text/uri-list"), 256 * 1024)
     {
-        return Some(sha256_hex(&raw));
+        return Some(sha256_hex(&raw.bytes));
     }
     for mime in ["image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"] {
         if types.iter().any(|t| t == mime)
-            && let Some(raw) = wl_paste_bytes(Some(mime), max_bytes)
+            && let Some(raw) = wl_paste(Some(mime), max_bytes)
         {
-            return Some(sha256_hex(&raw));
+            return Some(sha256_hex(&raw.bytes));
         }
     }
-    wl_paste_bytes(None, 512 * 1024).map(|raw| sha256_hex(&raw))
+    wl_paste(None, MAX_WAYLAND_TEXT_BYTES).map(|raw| sha256_hex(&raw.bytes))
 }
 
 #[cfg(target_os = "linux")]
@@ -581,16 +671,14 @@ fn poll_wayland_once(app: &AppHandle, last_hash: &mut Option<String>) {
         if !settings.clipboard_files && !settings.clipboard_images {
             return;
         }
-        if let Some(raw) = wl_paste_bytes(Some("text/uri-list"), 256 * 1024) {
-            let hash = sha256_hex(&raw);
+        if let Some(raw) = wl_paste(Some("text/uri-list"), 256 * 1024) {
+            let hash = sha256_hex(&raw.bytes);
             if last_hash.as_deref() == Some(hash.as_str()) {
                 return;
             }
             *last_hash = Some(hash);
-            let paths = parse_uri_list(&String::from_utf8_lossy(&raw));
-            if let Some(prepared) = read_paths_for_relay(&paths, max_bytes) {
-                send_binary(app, prepared.is_image, prepared.bytes, prepared.mime, prepared.name, prepared.file_count);
-            }
+            let paths = parse_uri_list(&String::from_utf8_lossy(&raw.bytes));
+            send_paths(app, &paths, max_bytes);
         }
         return;
     }
@@ -603,38 +691,47 @@ fn poll_wayland_once(app: &AppHandle, last_hash: &mut Option<String>) {
     ]
     .into_iter()
     .find(|(mime, _)| types.iter().any(|t| t == mime));
+    let text_mime = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "TEXT"]
+        .into_iter()
+        .find(|m| types.iter().any(|t| t == m));
     if let Some((mime, ext)) = image_match {
         if is_within_receive_cooldown() {
             return;
         }
         if settings.clipboard_images
-            && let Some(bytes) = wl_paste_bytes(Some(mime), max_bytes)
+            && let Some(image) = wl_paste(Some(mime), max_bytes)
+            // Too large: the text offered with it, if any, is sent instead.
+            && !(image.too_large && text_mime.is_some())
         {
-            let hash = sha256_hex(&bytes);
+            let hash = sha256_hex(&image.bytes);
             if last_hash.as_deref() == Some(hash.as_str()) {
                 return;
             }
             *last_hash = Some(hash);
-            send_binary(app, true, bytes, mime.to_owned(), format!("clipboard.{ext}"), None);
+            if image.too_large {
+                cannot_send(app, true, PackError::TooLarge);
+            } else {
+                send_binary(app, true, image.bytes, mime.to_owned(), format!("clipboard.{ext}"), None);
+            }
             return;
         }
         // If images are off and there's no plain text offer alongside the image, don't pull raw image bytes via wl-paste.
-        if !types.iter().any(|t| matches!(t.as_str(), "text/plain;charset=utf-8" | "text/plain" | "UTF8_STRING" | "TEXT")) {
+        if text_mime.is_none() {
             return;
         }
     }
-    let text_mime = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "TEXT"]
-        .into_iter()
-        .find(|m| types.iter().any(|t| t == m));
     if let Some(mime) = text_mime
-        && let Some(raw) = wl_paste_bytes(Some(mime), 512 * 1024)
+        && let Some(raw) = wl_paste(Some(mime), MAX_WAYLAND_TEXT_BYTES)
     {
-        let hash = sha256_hex(&raw);
+        let hash = sha256_hex(&raw.bytes);
         if last_hash.as_deref() == Some(hash.as_str()) {
             return;
         }
         *last_hash = Some(hash);
-        if let Ok(text) = String::from_utf8(raw) {
+        // Cut where the limit fell, which may be inside a character; still too long to send, which `send_text` says.
+        if raw.too_large {
+            send_text(app, String::from_utf8_lossy(&raw.bytes).into_owned());
+        } else if let Ok(text) = String::from_utf8(raw.bytes) {
             send_text(app, text);
         }
     }
@@ -672,13 +769,12 @@ fn watch_linux_gtk(app: &AppHandle) {
                 if !paths.is_empty() {
                     let app_bg = app.clone();
                     std::thread::spawn(move || {
-                        if let Some(prepared) = read_paths_for_relay(&paths, max_bytes) {
-                            send_binary(&app_bg, prepared.is_image, prepared.bytes, prepared.mime, prepared.name, prepared.file_count);
-                        }
+                        send_paths(&app_bg, &paths, max_bytes);
                     });
                     return None;
                 }
             }
+            let mut image_too_large = false;
             if settings.clipboard_images && !is_within_receive_cooldown() {
                 let has_image = targets.iter().any(|t| {
                     matches!(t.name().as_str(), "image/png" | "image/jpeg" | "image/webp" | "image/bmp" | "image/gif")
@@ -693,16 +789,20 @@ fn watch_linux_gtk(app: &AppHandle) {
                     }
                     if let Some(pixbuf) = clipboard.wait_for_image()
                         && let Ok(bytes) = pixbuf.save_to_bufferv("png", &[])
-                        && bytes.len() <= max_bytes
                     {
-                        send_binary(&app, true, bytes, "image/png".to_owned(), "clipboard.png".to_owned(), None);
-                        return None;
+                        if bytes.len() <= max_bytes {
+                            send_binary(&app, true, bytes, "image/png".to_owned(), "clipboard.png".to_owned(), None);
+                            return None;
+                        }
+                        image_too_large = true;
                     }
                 }
             }
             clipboard.request_text(move |_, text| {
                 if let Some(text) = text {
                     send_text(&app, text.to_owned());
+                } else if image_too_large {
+                    cannot_send(&app, true, PackError::TooLarge);
                 }
             });
             None
@@ -819,6 +919,26 @@ mod tests {
         );
         // A read that found nothing.
         assert_eq!(read_unchanged::<&str>(Some(7), || Some(7), || false, || None), None);
+    }
+
+    #[test]
+    fn copied_files_over_the_limit_say_so() {
+        let root = std::env::temp_dir().join(format!("omnia-relay-test-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let photo = root.join("photo.png");
+        let empty = root.join("empty.txt");
+        // Not compressible, so the bundle is over the limit too.
+        let noise: Vec<u8> = (0..4096u32).map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8).collect();
+        std::fs::write(&photo, &noise).unwrap();
+        std::fs::write(&empty, b"").unwrap();
+        let why = |paths: &[PathBuf], max: usize| read_paths_for_relay(paths, max).err();
+
+        assert_eq!(why(std::slice::from_ref(&photo), 100), Some((true, PackError::TooLarge)));
+        assert_eq!(why(&[photo.clone(), empty.clone()], 100), Some((false, PackError::TooLarge)));
+        assert_eq!(why(&[empty], 100), Some((false, PackError::Nothing)));
+        assert_eq!(why(&[root.join("missing.txt")], 100), Some((false, PackError::Nothing)));
+        assert_eq!(why(&[photo], 8192), None);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

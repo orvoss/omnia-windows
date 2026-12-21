@@ -1020,6 +1020,7 @@ pub fn record_clipboard_sent(app: &AppHandle, label: String) {
 /// media/files for saving to Downloads, keeps a bounded ring buffer of recent items, and shows a silent toast when
 /// notifications are enabled. Blocks (disk writes): call it on a blocking thread.
 fn handle_relay_clipboard(app: &AppHandle, offer: &ClipboardOffer) {
+    crate::relay::newer_item_received();
     let settings = app.state::<Desktop>().settings();
     let auto_copy = settings.clipboard_auto_copy;
     let desktop = app.state::<Desktop>();

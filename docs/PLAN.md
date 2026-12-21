@@ -437,6 +437,9 @@ Third batch (2026-11-22, omnia-android `a58afd68d6..b10ecdb88d`):
       clips aren't sent (Windows' clipboard formats, KDE's password manager hint). Incoming text, images, and files are
       auto-written to the clipboard (or offered with Copy/Save to Downloads). Calls on the other phone are on by
       default, receive only: ringing, then missed. No Call back. Not tried on Windows or against the server's relay.
+      A copy that can't be sent because the server can't be reached is tried again for about 9 minutes, until there's a
+      newer copy or an item arrives (`CopyOrder`, `clipboard_retry_delay`, `server::is_temporary`; only in memory). One
+      over a limit (100,000 characters, the size limit, 2,000 files) says so (`relay::cannot_send`).
 - [x] Account data: fresh server state before writes, refused writes, rollback (702cc5b754, 3a3194b456).
       `Store::update` already fetched the server's copy; now it falls back to this computer's store, refuses the write
       if that fails too, and undoes a failed write (`Remote` trait, tested with a fake). `mute_chat` works per room.
