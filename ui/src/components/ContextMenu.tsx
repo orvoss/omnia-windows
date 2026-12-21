@@ -113,8 +113,8 @@ export function ContextMenu(props: { menu: ContextMenuState }) {
 
     // The first menu opens where the click was, the others beside their item; moved inside the window if they would overflow.
     onMount(() => {
-      const box = element.getBoundingClientRect();
-      const size = { width: box.width, height: box.height };
+      // Not getBoundingClientRect: the opening animation starts with the menu scaled down.
+      const size = { width: element.offsetWidth, height: element.offsetHeight };
       const win = { width: window.innerWidth, height: window.innerHeight };
       const owner = panel.level > 0 ? itemButton(panel.level - 1, trail()[panel.level - 1]) : undefined;
       if (owner) setPosition(placeSubmenu(owner.getBoundingClientRect(), size, win));
@@ -130,6 +130,8 @@ export function ContextMenu(props: { menu: ContextMenuState }) {
         ref={(el) => (panels[panel.level] = element = el)}
         style={{ left: `${position().left}px`, top: `${position().top}px` }}
         onMouseEnter={() => clearTimeout(pending)}
+        // An open submenu would stay behind, beside where its item was.
+        onScroll={() => trail().length > panel.level && setTrail(trail().slice(0, panel.level))}
       >
         <For each={panel.items}>
           {(entry, i) => (
@@ -242,7 +244,8 @@ export function ContextMenu(props: { menu: ContextMenuState }) {
         e.preventDefault();
         closeContextMenu();
       }}
-      onWheel={closeContextMenu}
+      // Over the menu itself the wheel scrolls it (a tall one in a small window).
+      onWheel={(e) => e.target === e.currentTarget && closeContextMenu()}
     >
       <For each={levels()}>{(items, level) => <Panel items={items} level={level()} />}</For>
     </div>

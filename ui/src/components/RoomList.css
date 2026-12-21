@@ -241,8 +241,9 @@
   color: var(--accent);
 }
 
-/* A muted chat or folder is quieter: grey name, grey unread badge. */
-.room-row.muted .room-name {
+/* A muted chat or folder is quieter: grey name and preview, grey unread badge. */
+.room-row.muted .room-name,
+.room-row.muted .room-preview:not(.typing) {
   color: var(--text-secondary);
 }
 .room-row.muted .room-badge {

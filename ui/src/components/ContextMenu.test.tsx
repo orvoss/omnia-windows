@@ -118,6 +118,39 @@ describe("the context menu's submenus", () => {
     expect(panels()).toHaveLength(1);
   });
 
+  it("scrolls with the wheel over the menu, and closes with it anywhere else", () => {
+    const wheel = (on: Element) => on.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, bubbles: true }));
+    wheel(button("Archive"));
+    wheel(panels()[0]);
+    expect(overlays.contextMenu()).not.toBeNull();
+    wheel(document.querySelector(".menu-backdrop")!);
+    expect(overlays.contextMenu()).toBeNull();
+  });
+
+  it("closes an open submenu when its menu scrolls", () => {
+    button("Mute").click();
+    expect(panels()).toHaveLength(2);
+    panels()[0].dispatchEvent(new Event("scroll"));
+    expect(panels()).toHaveLength(1);
+    expect(overlays.contextMenu()).not.toBeNull();
+  });
+
+  it("is placed by its full size, not the size it has while opening", () => {
+    dispose();
+    // The opening animation's scale(0.98), which getBoundingClientRect includes and offsetHeight doesn't.
+    const full = { width: 240, height: 500 };
+    const spies = [
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(full.width),
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(full.height),
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, full.width * 0.98, full.height * 0.98)),
+    ];
+    const menu = { x: 10, y: window.innerHeight - 20, items: items() };
+    openContextMenu(menu);
+    dispose = render(() => <ContextMenu menu={menu} />, document.body);
+    expect(panels()[0].style.top).toBe(`${window.innerHeight - full.height - 4}px`);
+    spies.forEach((spy) => spy.mockRestore());
+  });
+
   it("renders trailing toggle switches and aligns icons across items in a panel", () => {
     dispose();
     const menu = {

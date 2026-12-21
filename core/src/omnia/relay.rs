@@ -11,6 +11,8 @@ use std::collections::{HashSet, VecDeque};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use flate2::Compression;
 use flate2::Crc;
@@ -38,20 +40,30 @@ pub const MIN_CLIPBOARD_BLOB_MB: u32 = 1;
 /// Maximum configurable per-device blob size limit (20 MiB).
 pub const MAX_CLIPBOARD_BLOB_MB: u32 = 20;
 /// Maximum number of files packed into a multi-file/folder clipboard zip bundle.
-const MAX_BUNDLE_FILES: usize = 2_000;
+pub const MAX_BUNDLE_FILES: usize = 2_000;
 
 /// Clamps a user-configured size limit in MiB to `[MIN_CLIPBOARD_BLOB_MB, MAX_CLIPBOARD_BLOB_MB]` and converts to bytes.
 pub fn clamp_blob_limit_bytes(mb: u32) -> usize {
     (mb.clamp(MIN_CLIPBOARD_BLOB_MB, MAX_CLIPBOARD_BLOB_MB) as usize) * 1024 * 1024
 }
 
+/// Why copied files can't be sent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PackError {
+    /// There's nothing in them, or they can't be read.
+    Nothing,
+    TooLarge,
+    /// More than [`MAX_BUNDLE_FILES`].
+    TooManyFiles,
+}
+
 /// Packs one or more files and/or directories into an in-memory standard ZIP archive (DEFLATE), enforcing `max_bytes`
 /// on the output archive. Symlinks and special files are skipped; entry paths are sanitized. Returns
-/// `(zip_bytes, archive_name, file_count)`, or `None` if empty or over `max_bytes`.
-pub fn pack_paths_as_zip(paths: &[PathBuf], max_bytes: usize) -> Option<(Vec<u8>, String, usize)> {
+/// `(zip_bytes, archive_name, file_count)`.
+pub fn pack_paths_as_zip(paths: &[PathBuf], max_bytes: usize) -> Result<(Vec<u8>, String, usize), PackError> {
     let limit = max_bytes.min(MAX_CLIPBOARD_BLOB_BYTES);
     if paths.is_empty() || limit == 0 {
-        return None;
+        return Err(PackError::Nothing);
     }
 
     let mut entries: Vec<(String, PathBuf)> = Vec::new();
@@ -67,18 +79,18 @@ pub fn pack_paths_as_zip(paths: &[PathBuf], max_bytes: usize) -> Option<(Vec<u8>
             let unique = unique_zip_entry_name(&top_name, &mut used_names);
             entries.push((unique, path.clone()));
             if entries.len() > MAX_BUNDLE_FILES {
-                return None;
+                return Err(PackError::TooManyFiles);
             }
         } else if meta.is_dir() {
             let root = unique_zip_entry_name(&top_name, &mut used_names);
             if !collect_dir_entries(path, &root, &mut entries, &mut used_names) {
-                return None;
+                return Err(PackError::TooManyFiles);
             }
         }
     }
 
     if entries.is_empty() {
-        return None;
+        return Err(PackError::Nothing);
     }
 
     let file_count = entries.len();
@@ -91,7 +103,7 @@ pub fn pack_paths_as_zip(paths: &[PathBuf], max_bytes: usize) -> Option<(Vec<u8>
     };
 
     let bytes = write_zip_entries(&entries, limit)?;
-    Some((bytes, archive_name, file_count))
+    Ok((bytes, archive_name, file_count))
 }
 
 fn collect_dir_entries(
@@ -172,7 +184,7 @@ struct CentralDirEntry {
 }
 
 /// Writes a minimal, standards-compliant ZIP archive (UTF-8 filenames, DEFLATE or STORED) capped at `max_bytes`.
-fn write_zip_entries(entries: &[(String, PathBuf)], max_bytes: usize) -> Option<Vec<u8>> {
+fn write_zip_entries(entries: &[(String, PathBuf)], max_bytes: usize) -> Result<Vec<u8>, PackError> {
     let mut out: Vec<u8> = Vec::new();
     let mut central: Vec<CentralDirEntry> = Vec::with_capacity(entries.len());
     // Cap total uncompressed bytes read (4x compressed limit) so zip bombs or huge files abort quickly.
@@ -180,20 +192,20 @@ fn write_zip_entries(entries: &[(String, PathBuf)], max_bytes: usize) -> Option<
     let mut total_uncompressed = 0usize;
 
     for (name, path) in entries {
-        let meta = std::fs::metadata(path).ok()?;
-        let file_len = usize::try_from(meta.len()).ok()?;
+        let meta = std::fs::metadata(path).map_err(|_| PackError::Nothing)?;
+        let file_len = usize::try_from(meta.len()).map_err(|_| PackError::TooLarge)?;
         total_uncompressed = total_uncompressed.saturating_add(file_len);
         if total_uncompressed > max_uncompressed || file_len > max_uncompressed {
-            return None;
+            return Err(PackError::TooLarge);
         }
-        let raw = std::fs::read(path).ok()?;
+        let raw = std::fs::read(path).map_err(|_| PackError::Nothing)?;
         let mut crc = Crc::new();
         crc.update(&raw);
         let crc32 = crc.sum();
 
         let mut encoder = DeflateEncoder::new(Vec::new(), Compression::fast());
-        encoder.write_all(&raw).ok()?;
-        let deflated = encoder.finish().ok()?;
+        encoder.write_all(&raw).map_err(|_| PackError::TooLarge)?;
+        let deflated = encoder.finish().map_err(|_| PackError::TooLarge)?;
 
         let (method, payload): (u16, &[u8]) = if deflated.len() < raw.len() {
             (8, &deflated)
@@ -202,14 +214,14 @@ fn write_zip_entries(entries: &[(String, PathBuf)], max_bytes: usize) -> Option<
         };
 
         let name_bytes = name.as_bytes();
-        let local_offset = u32::try_from(out.len()).ok()?;
-        let comp_size = u32::try_from(payload.len()).ok()?;
-        let uncomp_size = u32::try_from(raw.len()).ok()?;
-        let name_len = u16::try_from(name_bytes.len()).ok()?;
+        let local_offset = u32::try_from(out.len()).map_err(|_| PackError::TooLarge)?;
+        let comp_size = u32::try_from(payload.len()).map_err(|_| PackError::TooLarge)?;
+        let uncomp_size = u32::try_from(raw.len()).map_err(|_| PackError::TooLarge)?;
+        let name_len = u16::try_from(name_bytes.len()).map_err(|_| PackError::TooLarge)?;
 
         // Local file header (30 bytes + name + payload)
         if out.len().saturating_add(30).saturating_add(name_bytes.len()).saturating_add(payload.len()) > max_bytes {
-            return None;
+            return Err(PackError::TooLarge);
         }
         out.extend_from_slice(&0x0403_4b50u32.to_le_bytes()); // signature
         out.extend_from_slice(&20u16.to_le_bytes()); // version needed (2.0)
@@ -235,9 +247,9 @@ fn write_zip_entries(entries: &[(String, PathBuf)], max_bytes: usize) -> Option<
         });
     }
 
-    let cd_offset = u32::try_from(out.len()).ok()?;
+    let cd_offset = u32::try_from(out.len()).map_err(|_| PackError::TooLarge)?;
     for entry in &central {
-        let name_len = u16::try_from(entry.name.len()).ok()?;
+        let name_len = u16::try_from(entry.name.len()).map_err(|_| PackError::TooLarge)?;
         out.extend_from_slice(&0x0201_4b50u32.to_le_bytes()); // central header signature
         out.extend_from_slice(&20u16.to_le_bytes()); // version made by
         out.extend_from_slice(&20u16.to_le_bytes()); // version needed
@@ -257,15 +269,15 @@ fn write_zip_entries(entries: &[(String, PathBuf)], max_bytes: usize) -> Option<
         out.extend_from_slice(&entry.local_offset.to_le_bytes());
         out.extend_from_slice(&entry.name);
         if out.len() > max_bytes {
-            return None;
+            return Err(PackError::TooLarge);
         }
     }
-    let cd_size = u32::try_from(out.len() - cd_offset as usize).ok()?;
-    let count = u16::try_from(central.len()).ok()?;
+    let cd_size = u32::try_from(out.len() - cd_offset as usize).map_err(|_| PackError::TooLarge)?;
+    let count = u16::try_from(central.len()).map_err(|_| PackError::TooLarge)?;
 
     // End of central directory record (22 bytes)
     if out.len().saturating_add(22) > max_bytes {
-        return None;
+        return Err(PackError::TooLarge);
     }
     out.extend_from_slice(&0x0605_4b50u32.to_le_bytes());
     out.extend_from_slice(&0u16.to_le_bytes()); // disk number
@@ -276,7 +288,7 @@ fn write_zip_entries(entries: &[(String, PathBuf)], max_bytes: usize) -> Option<
     out.extend_from_slice(&cd_offset.to_le_bytes());
     out.extend_from_slice(&0u16.to_le_bytes()); // comment len
 
-    Some(out)
+    Ok(out)
 }
 /// Set in each item's `data` by the sender: its own name, which receivers show instead of the server's.
 pub const KEY_DEVICE_NAME: &str = "device_name";
@@ -707,6 +719,37 @@ impl ClipboardEcho {
     }
 }
 
+/// Which copy is the newest one, so a copy that couldn't be sent isn't tried again once there's a newer one (copied here or
+/// received from another device).
+#[derive(Default)]
+pub struct CopyOrder(AtomicU64);
+
+impl CopyOrder {
+    pub const fn new() -> Self {
+        Self(AtomicU64::new(0))
+    }
+
+    /// A new copy: its number. Every earlier copy is out of date from now on.
+    pub fn start(&self) -> u64 {
+        self.0.fetch_add(1, Ordering::SeqCst) + 1
+    }
+
+    pub fn is_newest(&self, copy: u64) -> bool {
+        self.0.load(Ordering::SeqCst) == copy
+    }
+}
+
+/// How long after each failed try a copy is sent again.
+const CLIPBOARD_RETRY_DELAYS_SECS: [u64; 5] = [5, 15, 60, 180, 300];
+/// A copy older than this isn't sent any more (the computer slept in between).
+const CLIPBOARD_RETRY_MAX_AGE: Duration = Duration::from_secs(20 * 60);
+
+/// How long to wait before sending a copy again after `failures` failed tries, `age` after it was copied; `None`: give up.
+pub fn clipboard_retry_delay(failures: usize, age: Duration) -> Option<Duration> {
+    let delay = Duration::from_secs(*CLIPBOARD_RETRY_DELAYS_SECS.get(failures.checked_sub(1)?)?);
+    (age + delay <= CLIPBOARD_RETRY_MAX_AGE).then_some(delay)
+}
+
 /// Default capacity of the recent received clipboard ring buffer.
 pub const MAX_RECENT_CLIPBOARD: usize = 8;
 
@@ -1063,8 +1106,32 @@ mod tests {
         assert!(multi_zip.windows(b"docs/nested.txt".len()).any(|w| w == b"docs/nested.txt"));
 
         // Tiny limit -> rejected cleanly.
-        assert!(pack_paths_as_zip(&[f1, sub], 10).is_none());
+        assert_eq!(pack_paths_as_zip(&[f1, sub], 10), Err(PackError::TooLarge));
+        // Nothing there, rather than too large.
+        assert_eq!(pack_paths_as_zip(&[root.join("missing.txt")], 1024), Err(PackError::Nothing));
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_failed_copy_is_retried_a_few_times_until_a_newer_one() {
+        let order = CopyOrder::new();
+        let first = order.start();
+        assert!(order.is_newest(first));
+        let second = order.start();
+        assert!(!order.is_newest(first));
+        assert!(order.is_newest(second));
+
+        let mut age = Duration::ZERO;
+        let mut failures = 1;
+        while let Some(delay) = clipboard_retry_delay(failures, age) {
+            age += delay;
+            failures += 1;
+        }
+        assert_eq!(failures, 6);
+        assert_eq!(age, Duration::from_secs(560));
+        // Not after the computer slept.
+        assert_eq!(clipboard_retry_delay(1, Duration::from_secs(3600)), None);
+        assert_eq!(clipboard_retry_delay(0, Duration::ZERO), None);
     }
 
     #[test]
