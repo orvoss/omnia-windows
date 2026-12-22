@@ -99,6 +99,10 @@ pub struct ChatRow {
     /// The verification code the latest message is, if it is one (see [`super::verification_codes`]); the row offers
     /// to copy it. Set when arranging.
     pub code: Option<String>,
+    /// That code comes from a business or a service, not a person: the chat is in Codes even if the user wrote in it.
+    /// Set when arranging. Not sent to the UI.
+    #[serde(skip)]
+    pub code_is_automated: bool,
     /// In the People view: the person this row stands for, with their chats on every network.
     pub person: Option<Person>,
 }
@@ -186,7 +190,7 @@ pub struct Settings<'a> {
     pub send_later: &'a HashMap<String, i64>,
     /// Bridged Telegram discussion groups' rooms, each to its channel's room.
     pub linked_groups: &'a HashMap<String, String>,
-    /// The rooms the user has sent a message in: a chat there isn't a code chat even if its latest message is a code.
+    /// The rooms the user has sent a message in: a chat there is only a code chat if the code is a business's.
     pub sent_in: &'a std::collections::HashSet<String>,
     /// The time now (ms), for snoozes: one that isn't due hides its chat, one that is brings it back.
     pub now: i64,
@@ -247,14 +251,24 @@ pub fn arrange(rooms: Vec<ChatRow>, settings: Settings<'_>, selection: &Selectio
             chat.archived = archived::is_hidden(archived_at, chat.latest_message);
             chat.reminder_at = ids.iter().filter_map(|id| settings.reminders.reminders.get(id)).map(|r| r.at).min();
             chat.code = verification_code(&chat);
+            chat.code_is_automated = chat.code.is_some() && is_code_automated(&chat);
             with_override(chat, settings.overrides)
         })
         .collect();
-    // Only the inbox's chats count: not hidden or archived ones, and a tucked discussion group's unreads show on its
-    // channel's Discuss button.
+    let in_folders: std::collections::HashSet<&str> = folders.iter().flat_map(|f| f.rooms.iter().map(String::as_str)).collect();
+    // A chat whose latest message is a verification code is only in Codes, unless it looks like a real conversation: the
+    // user wrote in it, pinned it or put it in a folder, and the code isn't a business's or a service's (owner,
+    // 2026-12-22). The next message that isn't a code brings it back.
+    let in_codes = |c: &ChatRow| {
+        c.code.is_some()
+            && (c.code_is_automated
+                || !c.pinned && !c.room_ids().iter().any(|id| in_folders.contains(id.as_str()) || settings.sent_in.contains(id)))
+    };
+    // Only the inbox's chats count: not hidden or archived ones or those in Codes, and a tucked discussion group's
+    // unreads show on its channel's Discuss button.
     let unread_total = chats
         .iter()
-        .filter(|c| !c.archived && !hidden.is_hidden(&c.room_ids()) && !tucked.contains(&c.room_id))
+        .filter(|c| !c.archived && !hidden.is_hidden(&c.room_ids()) && !tucked.contains(&c.room_id) && !in_codes(c))
         .map(|c| c.notifications)
         .sum();
     let chats: Vec<ChatRow> = chats
@@ -263,10 +277,6 @@ pub fn arrange(rooms: Vec<ChatRow>, settings: Settings<'_>, selection: &Selectio
         .filter(|chat| selection.filters.iter().all(|f| f.matches(chat)))
         .collect();
 
-    let in_folders: std::collections::HashSet<&str> = folders.iter().flat_map(|f| f.rooms.iter().map(String::as_str)).collect();
-    // A chat whose latest message is a verification code is in Codes, not the inbox, unless the user wrote in it (a real
-    // conversation). The next message that isn't a code brings it back.
-    let in_codes = |c: &ChatRow| c.code.is_some() && !c.room_ids().iter().any(|id| settings.sent_in.contains(id));
     let open_folder = selection.open_folder.as_ref().and_then(|id| folders.iter().find(|f| &f.id == id));
     let view = selection.view;
     let shown: Vec<ChatRow> = match view {
@@ -289,7 +299,7 @@ pub fn arrange(rooms: Vec<ChatRow>, settings: Settings<'_>, selection: &Selectio
             let rooms = &open_folder.unwrap().rooms;
             chats
                 .into_iter()
-                .filter(|c| !c.archived && !snoozed.contains(&c.room_id) && c.room_ids().iter().any(|id| rooms.contains(id)))
+                .filter(|c| !c.archived && !snoozed.contains(&c.room_id) && !in_codes(c) && c.room_ids().iter().any(|id| rooms.contains(id)))
                 .collect()
         }
         // Hidden chats and folders only show here, archived or not.
@@ -310,7 +320,12 @@ pub fn arrange(rooms: Vec<ChatRow>, settings: Settings<'_>, selection: &Selectio
         View::LowPriority => chats
             .into_iter()
             .filter(|c| {
-                c.low_priority && !c.archived && !snoozed.contains(&c.room_id) && !hidden.is_hidden(&c.room_ids()) && !tucked.contains(&c.room_id)
+                c.low_priority
+                    && !c.archived
+                    && !snoozed.contains(&c.room_id)
+                    && !hidden.is_hidden(&c.room_ids())
+                    && !tucked.contains(&c.room_id)
+                    && !in_codes(c)
             })
             .collect(),
         View::Inbox | View::Archive => {
@@ -320,10 +335,8 @@ pub fn arrange(rooms: Vec<ChatRow>, settings: Settings<'_>, selection: &Selectio
                 .filter(|c| {
                     c.archived == archived_only && !snoozed.contains(&c.room_id) && !hidden.is_hidden(&c.room_ids()) && !tucked.contains(&c.room_id)
                 })
-                // A chat in Codes is left out of the inbox, unless the user pinned it or put it in a folder.
-                .filter(|c| {
-                    view != View::Inbox || c.pinned || c.room_ids().iter().any(|id| in_folders.contains(id.as_str())) || !in_codes(c)
-                })
+                // A chat in Codes is only there.
+                .filter(|c| view != View::Inbox || !in_codes(c))
                 .collect();
             // Filtered lists show every matching chat, in a folder or not.
             if selection.filtered() || archived_only { shown } else { grouped_into_folders(shown, folders, ChatRow::room_ids, folder_row) }
@@ -610,6 +623,7 @@ fn folder_row(folder: &Folder, chats: Vec<ChatRow>) -> ChatRow {
         snoozed: false,
         folder: Some(FolderRow { id: folder.id.clone(), chat_count, chats: in_list_order(chats) }),
         code: None,
+        code_is_automated: false,
         person: None,
     }
 }
@@ -619,13 +633,20 @@ fn in_list_order(chats: Vec<ChatRow>) -> Vec<ChatRow> {
     sorted_by_priority_then_latest_message(chats, |c| if c.pinned { 0 } else if c.low_priority { 2 } else { 1 }, |c| c.latest_message)
 }
 
-/// The code a chat's latest message is, if it is one: not for invites, and not for a message that isn't text (a
-/// photo's "Photo" preview has no code).
+/// Whether the chat's code is a business's or a service's. Not in a group, or a chat merged across networks (a person).
+fn is_code_automated(chat: &ChatRow) -> bool {
+    chat.is_person
+        && chat.merged_networks.len() < 2
+        && chat.preview.as_ref().is_some_and(|p| super::verification_codes::is_automated(&chat.name, &p.text))
+}
+
+/// The code a chat's latest message is, if it is one: not for invites, not for a message that isn't text (a photo's
+/// "Photo" preview has no code), and not for one the user sent (part of a conversation).
 fn verification_code(chat: &ChatRow) -> Option<String> {
     if chat.invited {
         return None;
     }
-    super::verification_codes::code_in(&chat.preview.as_ref()?.text)
+    super::verification_codes::code_in(&chat.preview.as_ref().filter(|p| !p.own)?.text)
 }
 
 fn distinct(networks: impl Iterator<Item = Network>) -> Vec<Network> {
@@ -1442,11 +1463,40 @@ mod tests {
         let mut shown = ids(&inbox.rows);
         shown.sort();
         assert_eq!(shown, ["!wrote", "omnia_folder_f1"]);
-        // Codes holds the ones that left the inbox, and the pinned one too (it has a code); not the one you wrote in.
+        // Each chat is in one place: Codes holds only the one that left the inbox.
         let in_codes = f.arrange(rooms, &view(View::Codes));
+        assert_eq!(ids(&in_codes.rows), ["!code"]);
+    }
+
+    #[test]
+    fn a_business_code_is_only_in_codes_even_if_pinned_in_a_folder_or_written_in() {
+        let business = |id: &str, at: i64| ChatRow { is_person: true, name: "Uber".into(), notifications: 1, ..code_room(id, at) };
+        let with_text = |row: ChatRow, text: &str, own: bool| ChatRow { preview: Some(Preview { sender: "x".into(), own, text: text.into() }), ..row };
+        let otp = "Your Uber code is 482913. Never share it.";
+        let mut f = Fixture::default();
+        f.folders.folders.push(Folder { id: "f1".into(), name: "Apps".into(), rooms: vec!["!foldered".into()], ..Folder::default() });
+        f.sent_in.extend(["!wrote", "!friend", "!group", "!person"].map(String::from));
+        let rooms = vec![
+            with_text(ChatRow { pinned: true, ..business("!pinned", 9) }, otp, false),
+            with_text(business("!foldered", 8), otp, false),
+            with_text(ChatRow { low_priority: true, ..business("!wrote", 7) }, otp, false),
+            // Real people: a friend's door code, a group, a person merged across networks, and your own message.
+            with_text(ChatRow { name: "Alice".into(), ..business("!friend", 6) }, "The door code is 4821", false),
+            with_text(ChatRow { is_person: false, ..business("!group", 5) }, otp, false),
+            with_text(ChatRow { merged_networks: vec![Network::Signal, Network::WhatsApp], ..business("!person", 4) }, otp, false),
+            with_text(business("!own", 3), otp, true),
+        ];
+        let inbox = f.arrange(rooms.clone(), &view(View::Inbox));
+        assert!(inbox.pinned.is_empty());
+        assert_eq!(ids(&inbox.rows), ["!friend", "!group", "!person", "!own"]);
+        assert_eq!(inbox.unread_total, 4, "chats in Codes don't count");
+        let in_codes = f.arrange(rooms.clone(), &view(View::Codes));
         let mut codes = ids(&in_codes.rows);
         codes.sort();
-        assert_eq!(codes, ["!code", "!foldered", "!pinned"]);
+        assert_eq!(codes, ["!foldered", "!pinned", "!wrote"]);
+        assert!(f.arrange(rooms.clone(), &view(View::LowPriority)).rows.is_empty());
+        let folder = Selection { open_folder: Some("f1".into()), ..Selection::default() };
+        assert!(f.arrange(rooms, &folder).rows.is_empty());
     }
 
     #[test]

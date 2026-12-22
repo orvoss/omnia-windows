@@ -51,6 +51,44 @@ pub fn code_in(text: &str) -> Option<String> {
     Some(chosen.digits.clone())
 }
 
+/// A sender that is an SMS short code.
+static SHORT_CODE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9]{3,6}$").unwrap());
+
+/// Someone writing about a code themselves.
+static PERSONAL: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\bmy\s+(?:\w+\s+){0,3}(?:code|pin|otp|password|passcode)\b|\b(?:can|could) you (?:send|give|tell)\b|\bdid you get\b|\bsend me\b",
+    )
+    .unwrap()
+});
+
+/// Wording people don't use for a door's or a parcel locker's code. omnia-android has the same patterns.
+static ONE_TIME_CODE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r"(?i)\b(?:verification|account security|log[- ]?in|sign[- ]?in|authentication|one[- ]?time|single[- ]use|2fa|two[- ]factor)",
+        r"\s+(?:code|pin|password|passcode)\b|\botp\b|",
+        r"\b(?:not|don['’]?t|never)\s+(?:share|give|disclose|forward)\b|\b(?:expires?|valid)\s+(?:in|for|until)\b|",
+        r"\bto verify (?:your|this|it)\b|\bverify your\b|\bG-[0-9]{4,8}\b|[0-9]\s+is your\b|",
+        r"c[oó]digo de (?:verificaci|seguridad|acceso)|код подтверждения|验证码|認証|인증",
+    ))
+    .unwrap()
+});
+
+/// Whether `text`, a verification message ([`code_in`]) in the one-to-one chat named `chat_name`, comes from a business
+/// or a service and not from a person: the sender is a short code ("22395"), the message names the sender ("Your Uber
+/// code" from Uber), or it's worded like a one-time code. A best guess: a person's "the door code is 4821" isn't one.
+pub fn is_automated(chat_name: &str, text: &str) -> bool {
+    let name = chat_name.trim();
+    if SHORT_CODE.is_match(name) {
+        return true;
+    }
+    if PERSONAL.is_match(text) {
+        return false;
+    }
+    let names_sender = name.chars().any(char::is_alphabetic) && text.to_lowercase().contains(&format!("your {} ", name.to_lowercase()));
+    names_sender || ONE_TIME_CODE.is_match(text)
+}
+
 fn has_digit_run(bytes: &[u8]) -> bool {
     bytes.windows(3).any(|w| w.iter().all(u8::is_ascii_digit))
 }
@@ -215,6 +253,22 @@ mod tests {
         assert_eq!(code_in("Your code will run at 10:30 on 12.11.2026"), None);
         assert_eq!(code_in("I wrote some code today"), None);
         assert_eq!(code_in(""), None);
+    }
+
+    #[test]
+    fn tells_a_business_from_a_person() {
+        assert!(is_automated("22395", "Your code is 4821"));
+        assert!(is_automated("Uber", "Your Uber code is 4821"));
+        assert!(is_automated("Google", "G-482913 is your Google verification code."));
+        assert!(is_automated("Telegram", "Login code: 52814. Do not give this code to anyone"));
+        assert!(is_automated("CommBank", "Your NetBank code is 48291736. Never share it."));
+        assert!(is_automated("+61 400 000 000", "Use 739 201 to verify your account"));
+        assert!(is_automated("Банк", "Ваш код подтверждения: 4821"));
+        assert!(!is_automated("Alice", "The door code is 4821"));
+        assert!(!is_automated("Alice", "Your locker pin is 4821"));
+        assert!(!is_automated("Alice", "my verification code is 482913"));
+        assert!(!is_automated("Alice", "Can you send me the login code? It ends in 4821"));
+        assert!(!is_automated("+61 400 000 000", "Gate code 4821"));
     }
 
     #[test]

@@ -195,6 +195,8 @@ ticked as each is pushed:
       through `arboard` on Windows and GTK's clipboard on Linux, plain text (no sensitive flag). The button is left off
       when message previews are off. The rail's Codes entry is local like the other views. Not tried against the real
       server (the `/messages` filter) or with a real toast on Windows.
+      Since 2026-12-22 (owner) a business's code (`verification_codes::is_automated`, `ChatRow.code_is_automated`) is only
+      in Codes even if you've written in the chat, pinned it or put it in a folder; chats in Codes don't count as unread.
 - [x] Instagram calls recognised from their text as call cards; a started call isn't taken as ongoing (ddec39d8fd).
       `call_log_from_text` and `call_log_of` in `core/src/omnia/call_logs.rs`, used by the timeline entry's `call`; the
       phone's test cases. Like the phone, read from a notice by a Meta sender or yourself, or a text by a Meta sender.
