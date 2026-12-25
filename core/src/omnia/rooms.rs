@@ -34,6 +34,8 @@ impl RoomMap {
 
 impl AccountDataType for RoomMap {
     const EVENT_SUFFIX: &'static str = "rooms";
+    /// Every room's network and last message time, rewritten by the server every few minutes; only the core reads it.
+    const SENT_TO_UI: bool = false;
 
     /// `{"version": 1, "rooms": {"<room>": {"n": "<bridge>", "t": <ms>}}}`. A malformed event is empty; an entry that
     /// isn't an object, or whose key isn't a room ID, is skipped.

@@ -24,6 +24,8 @@ pub const WRITE_SETTLE_MS: i64 = 60_000;
 pub trait AccountDataType: Clone + Default + PartialEq + serde::Serialize + Send + Sync + 'static {
     /// The event type suffix (`<name>` in `<namespace>.<name>`).
     const EVENT_SUFFIX: &'static str;
+    /// Whether the UI is sent the value when it changes.
+    const SENT_TO_UI: bool = true;
 
     /// The full event type, `<namespace>.<name>`.
     fn event_type() -> String {
