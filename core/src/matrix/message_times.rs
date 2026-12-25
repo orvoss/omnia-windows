@@ -24,10 +24,15 @@ const MAX_PAGES: usize = 5;
 const PAGE_EVENTS: u16 = 40;
 /// How long lookups wait for the server's room map to be read, so they only look up chats it doesn't know.
 const ROOM_MAP_WAIT: Duration = Duration::from_secs(30);
+/// How long new times gather before the file is rewritten: the list is arranged up to five times a second while messages
+/// arrive. Times lost by quitting in between are found again (see [`KeptMessageTimes::fill_in`]).
+const SAVE_DELAY: Duration = Duration::from_secs(2);
 
 pub struct KeptMessageTimes {
     times: Mutex<MessageTimes>,
     path: PathBuf,
+    /// Woken when there are times to save.
+    unsaved: tokio::sync::Notify,
     requested: Mutex<HashSet<String>>,
     lookups: tokio::sync::mpsc::UnboundedSender<String>,
     lookups_rx: Mutex<Option<tokio::sync::mpsc::UnboundedReceiver<String>>>,
@@ -44,6 +49,7 @@ impl KeptMessageTimes {
         let kept = Self {
             times: Mutex::new(times),
             path,
+            unsaved: Default::default(),
             requested: Default::default(),
             lookups,
             lookups_rx: Mutex::new(Some(lookups_rx)),
@@ -54,19 +60,28 @@ impl KeptMessageTimes {
         kept
     }
 
-    /// Fills in the rows' message times (see [`MessageTimes::fill_in`]), saves new ones and asks for lookups of the
+    /// Fills in the rows' message times (see [`MessageTimes::fill_in`]), has new ones saved and asks for lookups of the
     /// chats nobody knows.
     pub fn fill_in(&self, rows: &mut [ChatRow], data: &OmniaData) {
         let room_map = data.rooms.get();
         let (changed, unknown) = self.times.lock().unwrap_or_else(|e| e.into_inner()).fill_in(rows, &room_map);
         if changed {
-            self.save();
+            self.unsaved.notify_one();
         }
         let mut requested = self.requested.lock().unwrap_or_else(|e| e.into_inner());
         for room in unknown {
             if requested.insert(room.clone()) {
                 let _ = self.lookups.send(room);
             }
+        }
+    }
+
+    /// Saves new times, at most once every [`SAVE_DELAY`].
+    pub async fn run_saves(self: Arc<Self>) {
+        loop {
+            self.unsaved.notified().await;
+            tokio::time::sleep(SAVE_DELAY).await;
+            self.save();
         }
     }
 
@@ -93,7 +108,7 @@ impl KeptMessageTimes {
                 Ok(Some(time)) => {
                     let changed = self.times.lock().unwrap_or_else(|e| e.into_inner()).record(&room, time);
                     if changed {
-                        self.save();
+                        self.unsaved.notify_one();
                         data.list_changed.notify_one();
                     }
                 }

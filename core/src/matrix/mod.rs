@@ -643,6 +643,7 @@ impl Omnia {
         let latest_rows = self.latest_rows.clone();
         let message_times = self.message_times.clone();
         self.spawn(message_times.clone().run_lookups(self.client.clone(), self.data.clone()));
+        self.spawn(message_times.clone().run_saves());
         let gone_rooms = self.gone_rooms.clone();
         self.spawn(gone_rooms.clone().run(self.client.clone(), self.data.list_changed.clone()));
         self.spawn(self.data.sent_in.clone().run_lookups(self.client.clone(), self.data.list_changed.clone()));
