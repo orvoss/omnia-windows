@@ -24,6 +24,11 @@ opt-level = 3
 strip = true
 panic = "unwind"
 
+[profile.dev]
+# File and line numbers in backtraces, without the full debug info that made up most of target/. To step through
+# variables in a debugger, build with CARGO_PROFILE_DEV_DEBUG=full.
+debug = "line-tables-only"
+
 [profile.dev.package."*"]
 # The SDK's crypto and SQLite are painfully slow unoptimised.
 opt-level = 2
