@@ -8,7 +8,8 @@ repository.workspace = true
 
 [lib]
 name = "omnia_app"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# Only the desktop binary uses it. Tauri's template also builds a staticlib and a cdylib, which are for mobile apps.
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2.7", features = [] }
