@@ -345,6 +345,35 @@ pub fn forget_missing(stores: &[Arc<dyn AnyStore>]) {
     }
 }
 
+/// Which poked types are being fetched, so a burst of pokes for one type (they queue up while the computer sleeps) takes
+/// at most two fetches: the one running, and one more for whatever changed after it started.
+#[derive(Default)]
+struct PokedFetches {
+    /// The types being fetched, and whether each was poked again since its fetch started.
+    running: std::collections::HashMap<String, bool>,
+}
+
+impl PokedFetches {
+    /// Whether to fetch the poked type now (otherwise it's fetched again when its running fetch ends).
+    fn poked(&mut self, event_type: &str) -> bool {
+        match self.running.get_mut(event_type) {
+            Some(again) => {
+                *again = true;
+                false
+            }
+            None => {
+                self.running.insert(event_type.to_owned(), false);
+                true
+            }
+        }
+    }
+
+    /// Whether to fetch the type again now that its fetch has ended.
+    fn ended(&mut self, event_type: &str) -> bool {
+        self.running.remove(event_type) == Some(true) && self.poked(event_type)
+    }
+}
+
 /// Keeps `stores` live until dropped: fetches a type from the server when the server pokes it, every store
 /// [`FIRST_FETCH_AFTER`] the start, and every store on a timer. `after_poll` runs after each timed fetch, the first
 /// time after [`POLL_INTERVAL`], so a new session has synced its rooms first (it makes the note to self).
@@ -369,7 +398,19 @@ where
     let mut poked_once = false;
     let mut first_fetch = Some(tokio::time::Instant::now() + FIRST_FETCH_AFTER);
     let mut next_poll = tokio::time::Instant::now() + POLL_INTERVAL;
-    let mut fetches = tokio::task::JoinSet::new();
+    // Each ends with the poked type it fetched (`None`: the first fetch of them all).
+    let mut fetches = tokio::task::JoinSet::<Option<String>>::new();
+    let mut poked_fetches = PokedFetches::default();
+    let fetch_poked = |fetches: &mut tokio::task::JoinSet<Option<String>>, store: Arc<dyn AnyStore>| {
+        let (client, sink) = (client.clone(), sink.clone());
+        fetches.spawn(async move {
+            let event_type = store.event_type();
+            if let Err(e) = store.fetch_boxed(&client, &sink).await {
+                warn!("Couldn't fetch {event_type}: {e:#}");
+            }
+            Some(event_type)
+        });
+    };
     loop {
         tokio::select! {
             Some(poked) = pokes.recv() => {
@@ -377,23 +418,38 @@ where
                 let Some(store) = stores.iter().find(|s| s.event_type() == poked).cloned() else { continue };
                 // It changed on the server: back on the timer too, whatever this fetch finds.
                 store.forget_missing();
-                let (client, sink) = (client.clone(), sink.clone());
-                fetches.spawn(async move {
-                    if let Err(e) = store.fetch_boxed(&client, &sink).await {
-                        warn!("Couldn't fetch {}: {e:#}", store.event_type());
-                    }
-                });
+                if poked_fetches.poked(&poked) {
+                    fetch_poked(&mut fetches, store);
+                }
             }
             () = tokio::time::sleep_until(first_fetch.unwrap_or(next_poll)), if first_fetch.is_some() => {
                 first_fetch = None;
-                fetches.spawn(fetch_all(client.clone(), sink.clone(), fetch_targets(&stores, false)));
+                let all = fetch_all(client.clone(), sink.clone(), fetch_targets(&stores, false));
+                fetches.spawn(async move {
+                    all.await;
+                    None
+                });
             }
             () = tokio::time::sleep_until(next_poll) => {
                 fetch_all(client.clone(), sink.clone(), fetch_targets(&stores, true)).await;
                 after_poll().await;
                 next_poll = tokio::time::Instant::now() + if poked_once { POLL_FALLBACK_INTERVAL } else { POLL_INTERVAL };
             }
-            Some(_) = fetches.join_next(), if !fetches.is_empty() => {}
+            Some(ended) = fetches.join_next(), if !fetches.is_empty() => match ended {
+                Ok(Some(event_type)) => {
+                    if poked_fetches.ended(&event_type)
+                        && let Some(store) = stores.iter().find(|s| s.event_type() == event_type).cloned()
+                    {
+                        fetch_poked(&mut fetches, store);
+                    }
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    // It can't say which type it was, so none is held back.
+                    warn!("A fetch of omnia's account data died: {e}");
+                    poked_fetches = PokedFetches::default();
+                }
+            }
         }
     }
 }
@@ -478,6 +534,20 @@ mod tests {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let s = seen.clone();
         (Arc::new(move |e| s.lock().unwrap_or_else(|e| e.into_inner()).push(e)), seen)
+    }
+
+    #[test]
+    fn a_burst_of_pokes_takes_two_fetches() {
+        let mut fetches = PokedFetches::default();
+        assert!(fetches.poked("a"));
+        for _ in 0..200 {
+            assert!(!fetches.poked("a"));
+        }
+        assert!(fetches.poked("b"), "another type doesn't wait");
+        assert!(fetches.ended("a"), "it changed since the first fetch started");
+        assert!(!fetches.ended("a"));
+        assert!(!fetches.ended("b"));
+        assert!(fetches.poked("a"), "a later poke fetches at once");
     }
 
     #[test]
