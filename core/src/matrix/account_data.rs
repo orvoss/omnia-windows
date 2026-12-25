@@ -244,9 +244,15 @@ impl<T: AccountDataType> Store<T> {
         if let Some(changed) = &self.changed {
             changed.notify_one();
         }
+        if self.on_change.is_none() && !T::SENT_TO_UI {
+            return;
+        }
         let value = self.get();
         if let Some(on_change) = self.on_change {
             on_change(&value);
+        }
+        if !T::SENT_TO_UI {
+            return;
         }
         let event_type = T::event_type();
         let name = short_name(&event_type).unwrap_or(&event_type);
@@ -559,6 +565,17 @@ mod tests {
         assert_eq!(store.get(), Names(vec!["a".into()]));
         assert_eq!(seen.lock().unwrap_or_else(|e| e.into_inner()).len(), 1);
         assert!(store.is_loaded());
+    }
+
+    #[test]
+    fn the_room_map_wakes_the_list_but_isnt_sent_to_the_ui() {
+        let changed = Arc::new(tokio::sync::Notify::new());
+        let store = Store::<crate::omnia::rooms::RoomMap>::notifying(changed.clone());
+        let (sink, seen) = counting_sink();
+        store.take_read(Some(json!({"version": 1, "rooms": {"!a:s": {"n": "whatsapp", "t": 5}}})), Some(now_ms()), &sink);
+        assert!(store.get().get("!a:s").is_some());
+        assert!(seen.lock().unwrap_or_else(|e| e.into_inner()).is_empty());
+        assert!(futures_util::FutureExt::now_or_never(changed.notified()).is_some());
     }
 
     #[test]
