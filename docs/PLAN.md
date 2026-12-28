@@ -82,6 +82,8 @@ Status (2026-12-05): **macOS/desktop parity and polish batch** — persisted vid
 
 Status (2026-12-05, wave 2): **bridged Telegram discussion-group comments, chat-theme hex & photo dim, and desktop parity** — live Matrix-room comments/replies/media/reactions for bridged Telegram discussion groups with server fallback (`core/src/omnia/telegram_matrix_comments.rs`, `core/src/matrix/telegram_comments.rs`, `CommentsPane.tsx`), custom `#RRGGBB` chat theme picker + synced 0–60% photo dim scrim (`core/src/omnia/chat_themes.rs`, `ChatThemeDialog.tsx`, `Timeline.css`), Link Previews toggle in Settings + 300-entry LRU cache (`app/src/desktop.rs`, `ui/src/lib/linkPreviews.ts`, `LinkPreview.tsx`), timeline multi-select partial Delete (`messageSelection.ts`, `MessageSelectionBar.tsx`), chat-list Select All & custom date/time Snooze (`chatSelection.ts`, `SelectionBar.tsx`), timed mute end times in Settings → Notifications → Muted Chats (`NotificationSettings.tsx`), and AudioPlayer decode-failure fallback + persisted 1×/1.5×/2× playback speed (`MessageContent.tsx`, `video.ts`).
 
+Status (2026-12-29): **calmer chat list and chat header** — the banners above the chat list are one line, the most pressing first, with "+2" opening the rest (`components/Notices.tsx`; every network that needs attention, `statusAlerts`); the filter chips are behind the header's filter button and always show while one is on (`lib/filtersShown.ts`); the rail starts with Inbox, Archive and Reminders, More lists the other views (a rail already chosen or synced stays), and "Show names" widens it with names from 1000 px (`lib/railLabels.ts`); a chat narrower than 640 px keeps Pinned messages, Threads and Top messages in its ⋮ menu only; `--selected` is a 16% tint of the accent. A chat at its bottom stays there when the bars above it or the message box change its height (`Timeline.tsx`). Then: the clean layout is the only one (`lib/layoutStyle.ts` and its switch are gone); **Compact Chat List** in Appearance (56 px rows, `lib/listDensity.ts`); text and corner sizes come from `theme/tokens.css` (`--text-*`, `--radius-*`; don't write px ones); the Favourites filter is called Pinned, as on the phone; a hovered row's name ends before its buttons; `?messy` in the mock's address shows long, right-to-left and unbreakable names and big counts (`lib/mock.ts`).
+
 Check it at the start of each session and keep it current.
 
 ### Catching up with the phone (from 2026-11-07)
@@ -244,7 +246,7 @@ ticked as each is pushed:
       The desktop already did: `link_mentions` in `core/src/matrix/composer.rs` writes `[@Name](matrix.to link)` (name
       escaped) and the plain body has `@Name`, never the ID. Added the phone's test. A member without a display name
       shows as their localpart, not the full ID.
-- [x] Clean layout option, brighter letter avatars in dark mode, the lighter reply quote (6852b86b43, 65ee9daa8e).
+- [x] Clean layout option (the only layout since 2026-12-29), brighter letter avatars in dark mode, the lighter reply quote (6852b86b43, 65ee9daa8e).
       `ui/src/lib/layoutStyle.ts`: Appearance's "Clean layout" switch, this computer's only (localStorage; the phone's
       is local too, and ACCOUNT_DATA.md's `appearance` has no such key), `clean-layout` on the root element. On: no
       bubble over pinned chats, no hairlines between chats, regular-weight names for read chats, the reply's quote

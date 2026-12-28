@@ -45,7 +45,7 @@
 .side-title {
   flex: 1;
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-l);
   font-weight: 600;
 }
 .side-body {
@@ -71,12 +71,12 @@
 }
 .details-name {
   margin: 8px 0 0;
-  font-size: 20px;
+  font-size: var(--text-xl);
   overflow-wrap: anywhere;
 }
 .details-sub {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .details-sub.copyable {
   cursor: pointer;
@@ -99,9 +99,9 @@
   min-width: 72px;
   padding: 8px;
   border: 1px solid var(--divider);
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   background: var(--surface);
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: inherit;
 }
 .details-action:hover {
@@ -110,7 +110,7 @@
 .details-topic {
   margin: 4px 0 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -118,7 +118,7 @@
 /* Grouped rows, as in Settings: a thin border, and a line between rows. */
 .pane-card {
   border: 1px solid var(--divider);
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   background: var(--surface);
   display: flex;
   flex-direction: column;
@@ -152,11 +152,11 @@ button.pane-row:hover {
 .pane-row-sub {
   display: block;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .pane-row-value {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .user-id {
   flex: 1;
@@ -167,13 +167,13 @@ button.pane-row:hover {
   height: 30px;
   padding: 0 28px 0 10px;
   border: 1px solid var(--divider);
-  border-radius: 6px;
+  border-radius: var(--radius-s);
   appearance: none;
   background: var(--surface-strong)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%238a919b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     no-repeat right 9px center;
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-s);
   cursor: pointer;
 }
 .pane-select:hover {
@@ -186,7 +186,7 @@ button.pane-row:hover {
 .pane-heading {
   margin: 0;
   padding: 12px 14px 0;
-  font-size: 13px;
+  font-size: var(--text-s);
   color: var(--text-secondary);
   font-weight: 600;
 }
@@ -217,7 +217,7 @@ button.pane-row:hover {
 .pane-note {
   padding: 16px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
   text-align: center;
 }
 
@@ -233,7 +233,7 @@ button.pane-row:hover {
   gap: 8px;
   margin: 4px 4px 8px;
   padding: 8px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text-secondary);
 }
@@ -251,7 +251,7 @@ button.pane-row:hover {
   gap: 12px;
   padding: 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   background: transparent;
   text-align: left;
 }
@@ -270,7 +270,7 @@ button.pane-row:hover {
 }
 .member-role {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 /* Pinned, threads, polls, media */
@@ -283,7 +283,7 @@ button.pane-row:hover {
   display: flex;
   align-items: center;
   gap: 4px;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
 }
 .pane-item.thread-item {
   flex-direction: column;
@@ -310,12 +310,12 @@ button.pane-row:hover {
 }
 .pane-item-title {
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .pane-item-time {
   font-weight: 400;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
   margin-left: 4px;
 }
 .pane-item-text {
@@ -327,7 +327,7 @@ button.pane-row:hover {
 }
 .pane-item-sub {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -342,9 +342,9 @@ button.pane-row:hover {
   flex: 1;
   padding: 8px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .pane-tabs button.on {
   background: var(--selected);
@@ -359,7 +359,7 @@ button.pane-row:hover {
   aspect-ratio: 1;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   overflow: hidden;
   background: var(--surface);
 }
@@ -448,13 +448,13 @@ button.pane-row:hover {
   flex-direction: column;
 }
 .pinned-title {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--accent);
 }
 .pinned-line {
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-s);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -490,11 +490,11 @@ button.pane-row:hover {
   top: 50%;
   transform: translate(-50%, -50%);
   padding: 6px 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 /* A Telegram post's comments, drawn as a chat like Telegram's comments. */
@@ -511,7 +511,7 @@ button.pane-row:hover {
   padding: 4px 8px 4px 14px;
   border-bottom: 1px solid var(--divider);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .comments-head > span {
   flex: 1;
@@ -550,7 +550,7 @@ button.pane-row:hover {
   color: var(--on-bubble-other);
 }
 .comment-name {
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -568,7 +568,7 @@ button.pane-row:hover {
 }
 .comment-time {
   align-self: flex-end;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   opacity: 0.7;
 }
 /* "Discussion started" and the day dividers: centred pills. */
@@ -581,10 +581,10 @@ button.pane-row:hover {
 }
 .comment-notice {
   padding: 4px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   background: var(--surface);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   text-align: center;
 }
@@ -596,7 +596,7 @@ button.pane-row:hover {
   padding: 4px 8px;
   border: none;
   border-left: 3px solid var(--quote);
-  border-radius: 6px;
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--quote) 14%, transparent);
   color: inherit;
   font: inherit;
@@ -608,7 +608,7 @@ button.pane-row:hover {
 }
 .comment-quote-name {
   color: var(--quote);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 .comment-quote-name,
@@ -616,13 +616,13 @@ button.pane-row:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .comment-picture {
   display: block;
   max-width: min(100%, 260px);
   max-height: 320px;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   cursor: pointer;
 }
 .comment-picture.sticker {
@@ -653,10 +653,10 @@ button.pane-row:hover {
   left: 6px;
   bottom: 6px;
   padding: 1px 5px;
-  border-radius: 6px;
+  border-radius: var(--radius-s);
   background: rgb(0 0 0 / 0.5);
   color: #fff;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .comment-media-label {
   align-self: flex-start;
@@ -668,7 +668,7 @@ button.pane-row:hover {
   max-width: 240px;
   padding: 2px 6px 2px 0;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   background: none;
   color: inherit;
   font: inherit;
@@ -702,7 +702,7 @@ button.pane-row:hover {
 .comment-file-details,
 .comment-voice-time {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .comment-voice {
   display: flex;
@@ -729,7 +729,7 @@ button.pane-row:hover {
   max-width: 100%;
   padding: 6px 10px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   background: var(--surface);
   font-family: inherit;
   text-align: left;
@@ -740,13 +740,13 @@ button.pane-row:hover {
 }
 .comment-link-text {
   color: var(--accent);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 .comment-link-url {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -760,7 +760,7 @@ button.pane-row:hover {
 }
 .comment-send-failed {
   color: var(--critical);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .comment-replying {
   display: flex;
@@ -782,7 +782,7 @@ button.pane-row:hover {
   min-width: 0;
   resize: none;
   max-height: 120px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
 }
 .comment-field-row .send:not(:disabled) {
   color: var(--accent);

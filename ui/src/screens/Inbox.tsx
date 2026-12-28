@@ -13,7 +13,9 @@ import { Icon } from "../components/Icon";
 import { ListFilters } from "../components/ListFilters";
 import { SelectionBar } from "../components/SelectionBar";
 import { isSelecting, stopSelecting } from "../lib/chatSelection";
-import { StatusBanner } from "../components/Status";
+import { Notices, type Notice } from "../components/Notices";
+import { statusNotices } from "../components/Status";
+import { filtersShown, toggleFiltersShown } from "../lib/filtersShown";
 import { PeopleFilter } from "../components/PeopleFilter";
 import { Overlays } from "../components/Overlays";
 import { PinnedChats } from "../components/PinnedChats";
@@ -183,6 +185,36 @@ export function Inbox() {
     }
   }
 
+  /** The chat list's notices, the most pressing first: only the first shows until they're opened. */
+  const notices = createMemo((): Notice[] => {
+    const list: Notice[] = [];
+    if (offline()) list.push({ key: "offline", text: "Offline. omnia will reconnect by itself.", tone: "warning", icon: "accounts" });
+    list.push(...statusNotices());
+    const update = offeredUpdate();
+    if (updateState().kind === "installing") {
+      list.push({ key: "update", text: "Downloading the update… omnia restarts when it's in.", tone: "info", icon: "download" });
+    } else if (update) {
+      list.push({
+        key: "update",
+        text: `omnia ${update.version} is out.`,
+        tone: "info",
+        icon: "download",
+        action: updateState().kind === "available" ? { label: "Update", onSelect: () => void installUpdate() } : undefined,
+        onDismiss: updateState().kind === "available" ? dismissUpdate : undefined,
+      });
+    }
+    if (session.verification() === "unverified") {
+      list.push({
+        key: "verify",
+        text: "Verify this computer (recovery key or another device) to read your encrypted messages.",
+        tone: "info",
+        icon: "shield",
+        action: { label: "Verify", onSelect: () => setRecovering(true) },
+      });
+    }
+    return list;
+  });
+
   const listWidth = useShownListWidth();
 
   return (
@@ -205,6 +237,16 @@ export function Inbox() {
             <button class="icon-button" aria-label="New chat" title="New chat" onClick={() => setNewChat(true)}>
               <Icon name="edit" size={20} />
             </button>
+            <button
+              class="icon-button"
+              classList={{ pressed: filtersShown() }}
+              aria-label="Filters"
+              aria-pressed={filtersShown()}
+              title={filtersShown() ? "Hide filters" : "Filter chats"}
+              onClick={toggleFiltersShown}
+            >
+              <Icon name="filter" size={20} />
+            </button>
             <button class="icon-button" aria-label="Search" title={`Search (${formatShortcut("Ctrl+K")})`} onClick={() => openSearch("chats")}>
               <Icon name="search" size={20} />
             </button>
@@ -212,31 +254,10 @@ export function Inbox() {
               <Icon name="more" size={20} />
             </button>
           </header>
-          <Show when={offline()}>
-            <div class="banner warning">Offline. omnia will reconnect by itself.</div>
+          <Notices notices={notices()} />
+          <Show when={filtersShown()}>
+            <ListFilters />
           </Show>
-          <Show when={session.verification() === "unverified"}>
-            <button class="banner accent" onClick={() => setRecovering(true)}>
-              Verify this computer (recovery key or another device) to read your encrypted messages.
-            </button>
-          </Show>
-          <Show when={offeredUpdate() !== null || updateState().kind === "installing"}>
-            <div class="banner accent update-banner">
-              <span>
-                {updateState().kind === "installing" ? "Downloading the update… omnia restarts when it's in." : `omnia ${offeredUpdate()?.version} is out.`}
-              </span>
-              <Show when={updateState().kind === "available"}>
-                <button class="button" onClick={() => void installUpdate()}>
-                  Update
-                </button>
-                <button class="icon-button" aria-label="Not now" title="Not now" onClick={dismissUpdate}>
-                  ✕
-                </button>
-              </Show>
-            </div>
-          </Show>
-          <StatusBanner />
-          <ListFilters />
           <StoriesRow />
           <PinnedChats />
           <Show when={session.selection().view === "people"}>

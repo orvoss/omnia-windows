@@ -5,12 +5,12 @@ import { Icon } from "./Icon";
 import { wheelScrollsSideways } from "../lib/sideScroll";
 import "./ListFilters.css";
 
-/** The filter chips, in the phone's order (Element's, with "Rooms" called Groups). */
+/** The filter chips, in the phone's order (Element's, with "Rooms" called Groups and favourites called Pinned). */
 export const FILTERS: { filter: ListFilter; name: string }[] = [
   { filter: "unread", name: "Unread" },
   { filter: "people", name: "People" },
   { filter: "groups", name: "Groups" },
-  { filter: "favourites", name: "Favourites" },
+  { filter: "favourites", name: "Pinned" },
 ];
 
 /** The chips above the chat list; several can be on, and a chat must match all of them. */

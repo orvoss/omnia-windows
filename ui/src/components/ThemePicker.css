@@ -12,7 +12,7 @@
   gap: 10px;
   padding: 16px;
   border: 0;
-  border-radius: 24px;
+  border-radius: var(--radius-l);
   background: var(--surface-strong);
   color: var(--text);
   text-align: center;
@@ -117,10 +117,10 @@
 .settings-page .theme-card {
   gap: 8px;
   padding: 12px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   border: 1px solid var(--divider);
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .settings-page .theme-card:hover:not(:disabled) {
   background: var(--surface-strong);

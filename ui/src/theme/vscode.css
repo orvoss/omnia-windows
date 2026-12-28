@@ -40,7 +40,7 @@
 .vscode-theme .pinned-badge {
   color: var(--on-badge);
 }
-.vscode-theme .bubble:not(.own) a {
+.vscode-theme .message:not(.own) .bubble a:not(.link-preview):not(.location-card) {
   color: var(--link);
 }
 /* Code blocks (highlighted by lib/highlight.ts). */

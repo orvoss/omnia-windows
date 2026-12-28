@@ -6,7 +6,6 @@ import { isFolderOpen, setFolderOpen } from "../lib/folderOpen";
 import { canDropOn, dropHover } from "../lib/chatDrag";
 import { openChatMenu } from "../lib/chatMenu";
 import { isSelected, isSelecting, toggleSelected } from "../lib/chatSelection";
-import { cleanLayout } from "../lib/layoutStyle";
 import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 import { wheelScrollsSideways } from "../lib/sideScroll";
@@ -14,7 +13,7 @@ import "./PinnedChats.css";
 
 /**
  * Pinned chats as circles above the list, like Beeper (omnia-android's `OmniaPinnedChats`): the name below, a ring
- * round a chat with something unread, a count badge and its latest message in a bubble over the top of the circle.
+ * round a chat with something unread and a count badge.
  * The core sends none outside the plain inbox.
  */
 export function PinnedChats() {
@@ -46,9 +45,6 @@ function PinnedChat(props: { chat: ChatRow }) {
   // A muted chat still shows what's new, but in grey and without the ring.
   const ring = () => hasNew() && !props.chat.muted;
   const count = () => (props.chat.muted ? "" : badgeText(props.chat.notifications, 0));
-  // Beeper's look shows an unread chat's latest message in a bubble over its circle, in place of the count; the clean
-  // layout has no bubble.
-  const bubble = () => (!cleanLayout() && hasNew() && !props.chat.muted && props.chat.preview ? props.chat.preview.text : null);
   return (
     <button
       class="pinned-chat"
@@ -70,7 +66,6 @@ function PinnedChat(props: { chat: ChatRow }) {
       }}
       onContextMenu={(e) => openChatMenu(e, props.chat)}
     >
-      <Show when={bubble()}>{(text) => <span class="pinned-bubble">{text()}</span>}</Show>
       <span class="pinned-ring" classList={{ ring: ring() }}>
         <Avatar id={props.chat.id} name={props.chat.name} avatar={props.chat.avatar} size={52} network={props.chat.network} folder={!!props.chat.folder} />
         <Show when={isSelected(props.chat.id)}>
@@ -79,7 +74,7 @@ function PinnedChat(props: { chat: ChatRow }) {
           </span>
         </Show>
       </span>
-      <Show when={hasNew() && !bubble()}>
+      <Show when={hasNew()}>
         <span class="pinned-badge" classList={{ muted: props.chat.muted, dot: !count() }}>
           {count()}
         </span>

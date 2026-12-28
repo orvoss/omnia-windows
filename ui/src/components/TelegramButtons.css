@@ -19,12 +19,12 @@
   min-width: 0;
   padding: 7px 10px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   background: var(--surface);
   font-family: inherit;
   cursor: pointer;
   color: var(--accent);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -52,7 +52,7 @@
   background: transparent;
   color: var(--accent);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;

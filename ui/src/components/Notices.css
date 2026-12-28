@@ -1,0 +1,74 @@
+/* The notices above the chat list: one line in all, opened to a line or more each. */
+.notices {
+  flex: none;
+  margin: 0 12px 8px;
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  background: var(--surface);
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 2px 4px 2px 10px;
+  box-sizing: border-box;
+  font-size: var(--text-s);
+}
+.notice + .notice {
+  border-top: 1px solid var(--divider);
+}
+.notice > .icon {
+  flex: none;
+  color: var(--accent);
+}
+.notice.warning {
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+}
+.notice.warning > .icon {
+  color: var(--warning);
+}
+.notice.problem {
+  background: color-mix(in srgb, var(--critical) 12%, transparent);
+}
+.notice.problem > .icon {
+  color: var(--critical);
+}
+.notice-text {
+  margin-left: 4px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notices.open .notice-text {
+  margin-left: 4px;
+  padding: 6px 0;
+  white-space: normal;
+}
+.notice-action,
+.notice-more {
+  flex: none;
+  height: 28px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+.notice-more {
+  color: var(--text-secondary);
+}
+.notice-action:hover,
+.notice-more:hover {
+  background: var(--hover);
+}
+.notice-close {
+  width: 24px;
+  height: 28px;
+  border-radius: var(--radius-m);
+  color: var(--text-secondary);
+}

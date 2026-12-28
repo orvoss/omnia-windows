@@ -1,4 +1,4 @@
-import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js";
+import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { createVirtualizer } from "@tanstack/solid-virtual";
 import { core, errorText, type ChatRow, type EventEntry, type TimelineEntry } from "../lib/core";
 import { openChatMenu } from "../lib/headerMenu";
@@ -143,6 +143,17 @@ export function Timeline(props: { room: ChatRow | null; onBack: () => void }) {
       },
     ),
   );
+
+  // The chat's own height changes too: the pinned and translation bars appear above it after it opens, the message box
+  // grows as it's typed in. A chat at its bottom stays there.
+  onMount(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (stickToBottom && !session.focused() && !session.pendingFocus()) scrollToBottom();
+    });
+    observer.observe(scroller);
+    onCleanup(() => observer.disconnect());
+  });
 
   function onScroll() {
     if (!adjustingScroll && scroller) {
@@ -380,7 +391,7 @@ export function Timeline(props: { room: ChatRow | null; onBack: () => void }) {
                 {(panel) => (
                   <button
                     class="icon-button header-panel"
-                    classList={{ pressed: isPanelOpen(panel, pane()) }}
+                    classList={{ pressed: isPanelOpen(panel, pane()), "wide-only": !!panel.wideOnly }}
                     aria-label={panel.label}
                     aria-pressed={isPanelOpen(panel, pane())}
                     title={panelTitle(panel)}
@@ -394,7 +405,7 @@ export function Timeline(props: { room: ChatRow | null; onBack: () => void }) {
                   </button>
                 )}
               </For>
-              <button class="icon-button" aria-label="Top messages" title="Top messages" onClick={openTopMessages}>
+              <button class="icon-button wide-only" aria-label="Top messages" title="Top messages" onClick={openTopMessages}>
                 <Icon name="star" size={20} />
               </button>
               <button

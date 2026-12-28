@@ -24,7 +24,7 @@ describe("appearance", () => {
     expect(t["--accent"]).toBe("rgb(10, 132, 255)");
     // Away from the dark background: towards white.
     expect(t["--accent-hover"]).toBe("rgb(35, 144, 255)");
-    expect(t["--selected"]).toBe("rgba(10, 132, 255, 0.251)");
+    expect(t["--selected"]).toBe("rgba(10, 132, 255, 0.161)");
     expect(t["--bubble-own"]).toBe("rgb(10, 132, 255)");
     expect(t["--on-bubble-own"]).toBe("#ffffff");
     const light = tokenOverrides({ ...DEFAULT_APPEARANCE, accent: "#FF0A84FF" }, true);

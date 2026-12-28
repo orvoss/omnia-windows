@@ -58,6 +58,21 @@ rooms[33].name = "+61 400 555 123";
 rooms[35].name = "Émile Zola";
 rooms[17].name = "élodie";
 
+/**
+ * `?messy` in the page's address: data that breaks tidy layouts (very long and right-to-left names, a word that can't
+ * wrap, four-digit counts, everything unread).
+ */
+if (typeof location !== "undefined" && new URLSearchParams(location.search).has("messy")) {
+  const long = "Neighbourhood Watch, Bin Night Reminders and Lost Cats of the Upper North Shore";
+  rooms.forEach((r, i) => Object.assign(r, { unread: r.unread + 1200 + i, notifications: r.muted ? 0 : 1200 + i }));
+  rooms[0].name = long;
+  rooms[2].name = "👨‍👩‍👧‍👦🎉🏖️ Family holiday 2027 🎉🏖️👨‍👩‍👧‍👦";
+  rooms[12].name = "عائلة الأحمد والأصدقاء في سيدني";
+  rooms[13].name = long;
+  rooms[13].preview = { sender: long, own: false, text: "Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichen".repeat(3) };
+  rooms[16].name = "x".repeat(90);
+}
+
 // omnia's settings, in memory (what the account data would hold).
 type MockFolder = { id: string; name: string; rooms: string[]; muted: boolean; pinned: boolean };
 const archived = new Set([roomId(20), roomId(21), roomId(22)]);

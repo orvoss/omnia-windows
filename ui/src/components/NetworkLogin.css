@@ -10,7 +10,7 @@
 }
 .network-login h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-l);
 }
 .network-login-error {
   color: var(--critical);
@@ -30,7 +30,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   border: 1px solid var(--divider);
   cursor: pointer;
 }
@@ -50,15 +50,15 @@
 .network-login-flow-description {
   display: block;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--text-s);
   color: var(--text-secondary);
 }
 .network-login-recommended {
   padding: 1px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   background: var(--accent);
   color: white;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 600;
 }
 .network-login-field {
@@ -66,12 +66,12 @@
   flex-direction: column;
   gap: 6px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .network-login-field input,
 .network-login-field select {
   color: var(--text);
-  font-size: 15px;
+  font-size: var(--text-l);
 }
 .network-login-field small.error {
   color: var(--critical);
@@ -81,7 +81,7 @@
   width: 240px;
   height: 240px;
   padding: 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   background: #fff;
 }
 .network-login-qr svg {
@@ -91,17 +91,17 @@
 }
 .network-login-hint {
   text-align: center;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .network-login-emoji {
   align-self: center;
-  font-size: 40px;
+  font-size: var(--text-3xl);
   letter-spacing: 6px;
 }
 .network-login-code {
   align-self: center;
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 28px;
+  font-size: var(--text-2xl);
   letter-spacing: 4px;
 }
 .network-login-wait {
@@ -114,7 +114,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--text-s);
   color: var(--text-secondary);
 }
 .spinner {

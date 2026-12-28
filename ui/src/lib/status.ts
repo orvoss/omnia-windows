@@ -65,16 +65,21 @@ export function alertKey(network: Network, health: NetworkHealth): string {
 }
 
 /** The first network that needs attention and hasn't been dismissed, in omnia's network order. */
-export function statusAlert(status: ServerStatus | undefined, dismissed: ReadonlySet<string>): StatusAlert | null {
-  if (!status?.networks) return null;
+export function statusAlerts(status: ServerStatus | undefined, dismissed: ReadonlySet<string>): StatusAlert[] {
+  const alerts: StatusAlert[] = [];
+  if (!status?.networks) return alerts;
   for (const network of Object.keys(NETWORKS) as Network[]) {
     const health = status.networks[network];
     if (!health || !NEEDS_ATTENTION.includes(health.state)) continue;
     const key = alertKey(network, health);
-    if (!dismissed.has(key)) return { network, health, key };
+    if (!dismissed.has(key)) alerts.push({ network, health, key });
   }
-  return null;
+  // What stops messages comes before what may only be slow.
+  return [...alerts.filter((a) => !isMildAlert(a)), ...alerts.filter(isMildAlert)];
 }
+
+/** Whether the network still works, as far as omnia knows: gone quiet, or needing its phone soon. */
+export const isMildAlert = (alert: StatusAlert) => alert.health.state === "quiet" || alert.health.state === "phoneNeeded";
 
 export function alertText(alert: StatusAlert): string {
   const name = NETWORKS[alert.network].name;

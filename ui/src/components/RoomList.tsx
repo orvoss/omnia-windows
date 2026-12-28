@@ -21,6 +21,7 @@ import { createStableKeyFn, roomListKeys } from "../lib/stableKeys";
 import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 import { NetworkBadge } from "./NetworkBadge";
+import { rowAvatar, rowHeight } from "../lib/listDensity";
 import "./RoomList.css";
 
 /** The People view is the list sorted A to Z and narrowed by the filter box; every other view is as the core arranged it,
@@ -32,7 +33,6 @@ function listedRows(): ListRow[] {
     : flattenFolders(session.rooms, openFolderIds(), session.pinned);
 }
 
-const ROW = 72;
 const HEADER = 32;
 /** The rooms on screen are sent to the core when they have stayed the same this long. */
 const WATCH_DELAY_MS = 250;
@@ -77,12 +77,15 @@ export function RoomList() {
       return items().length;
     },
     getScrollElement: () => scroller,
-    estimateSize: (i) => (items()[i]?.kind === "header" ? HEADER : ROW),
+    estimateSize: (i) => (items()[i]?.kind === "header" ? HEADER : rowHeight()),
     overscan: 8,
     get getItemKey() {
       return keyOf();
     },
   });
+
+  // Changing the row height measures the list again.
+  createEffect(on(rowHeight, () => virtualizer.measure(), { defer: true }));
 
   // The core watches who is typing in the rows on screen (and the pinned chats), for "typing…" in place of a preview. Scrolling
   // changes the rows fast, so the rooms are sent when they've been the same for a moment.
@@ -443,7 +446,7 @@ function RoomRow(props: { room: ChatRow; top: number; parent: string | null; get
   const pending = () => swipeAt(offset());
 
   return (
-    <div class="room-swipe" style={{ transform: `translateY(${props.top}px)`, height: `${ROW}px` }} ref={swipeable}>
+    <div class="room-swipe" style={{ transform: `translateY(${props.top}px)`, height: `${rowHeight()}px` }} ref={swipeable}>
       <Show when={offset() !== 0}>
         <div class="swipe-bg" classList={{ read: offset() > 0, archive: offset() < 0, past: pending() !== null }}>
           <span class="swipe-label">
@@ -485,7 +488,7 @@ function RoomRow(props: { room: ChatRow; top: number; parent: string | null; get
         </span>
       </Show>
       <span class="row-avatar">
-        <Avatar id={props.room.id} name={props.room.name} avatar={props.room.avatar} network={props.room.network} folder={!!props.room.folder} />
+        <Avatar size={rowAvatar()} id={props.room.id} name={props.room.name} avatar={props.room.avatar} network={props.room.network} folder={!!props.room.folder} />
         <Show when={isSelected(props.room.id)}>
           <span class="row-check" aria-label="Selected">
             <Icon name="check" size={22} />

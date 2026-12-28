@@ -7,6 +7,7 @@ import { askToConfirm, attempt, openContextMenu, type MenuItem } from "./overlay
 import { isMerged, showSendViaBar, toggleSendViaBar } from "./merged";
 import { openMergePicker } from "./chatMenu";
 import { showPane } from "./panes";
+import { openTopMessages } from "./topMessages";
 import { openChatSearch } from "./chatInfo";
 import { closeRoom } from "./session";
 import { isRoomTranslated, toggleChatTranslation } from "./translation";
@@ -25,6 +26,7 @@ export function chatMenuItems(room: HeaderRoom): MenuItem[] {
     item("Search", () => openChatSearch({ roomId: room.roomId, mergedRoomIds: room.mergedRoomIds ?? [] })),
     item("Pinned messages", () => showPane({ kind: "pinned" })),
     item("Threads", () => showPane({ kind: "threads" })),
+    item("Top messages", openTopMessages),
     item("Polls", () => showPane({ kind: "polls" })),
     item("Notifications", () => showPane({ kind: "details" })),
     item("Chat theme…", () => openChatThemePicker(room.roomId)),

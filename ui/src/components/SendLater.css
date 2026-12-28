@@ -13,10 +13,10 @@
   margin: 0 0 6px;
   padding: 6px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--surface);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
   text-align: left;
 }
 .scheduled-bar:hover {
@@ -32,7 +32,7 @@
   min-height: 60px;
 }
 .send-later-reply {
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .send-later-times {
   display: flex;
@@ -45,7 +45,7 @@
   gap: 12px;
   padding: 8px 12px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: transparent;
   color: var(--text);
   text-align: left;
@@ -58,10 +58,10 @@
 }
 .send-later-when {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .send-later-warning {
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .scheduled-list {
@@ -86,12 +86,12 @@
   flex-direction: column;
 }
 .scheduled-time {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--accent);
 }
 .scheduled-pc {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--text-secondary);
 }
 .scheduled-body {

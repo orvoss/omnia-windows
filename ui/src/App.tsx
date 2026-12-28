@@ -5,7 +5,6 @@ import { RestoreFailed, SignIn } from "./screens/SignIn";
 import { Inbox } from "./screens/Inbox";
 import logo from "./assets/omnia-logo.png";
 import { setAppearance, setTheme, watchSystemTheme } from "./lib/appearance";
-import { applyLayoutStyle } from "./lib/layoutStyle";
 import { loadThemeLibrary } from "./lib/themes";
 import { report } from "./lib/bugReport";
 import { BugReport } from "./components/BugReport";
@@ -51,7 +50,6 @@ export function App() {
   onMount(async () => {
     // This computer's colours and theme, before anything shows.
     watchSystemTheme();
-    applyLayoutStyle();
     await Promise.all([
       core.appearance().then(setAppearance, () => {}),
       loadThemeLibrary(),

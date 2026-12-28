@@ -46,7 +46,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { section: "appearance", label: "Reset colours", keywords: "color default", anchor: "appearance-reset" },
   { section: "appearance", label: "Show Message Times", keywords: "time stamps timestamps hover", anchor: "appearance-times" },
   { section: "appearance", label: "Google's Reaction Animations", keywords: "animated emoji noto", anchor: "appearance-animations" },
-  { section: "appearance", label: "Clean Layout", keywords: "bubble lines quotes beeper pinned", anchor: "appearance-clean" },
+  { section: "appearance", label: "Compact Chat List", keywords: "density rows small dense height", anchor: "appearance-compact" },
 
   { section: "translation", label: "Translate Into", keywords: "language target", anchor: "translation-language" },
   { section: "translation", label: "Gemini Key", keywords: "api google ai", anchor: "translation-gemini" },

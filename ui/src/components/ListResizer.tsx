@@ -1,8 +1,10 @@
 import { createSignal, onCleanup, onMount } from "solid-js";
+import { railLabels } from "../lib/railLabels";
 import { clampListWidth, DEFAULT_LIST_WIDTH, LIST_WIDTH_STEP, listWidth, setListWidth } from "../lib/listWidth";
 
-/** The rail of views' width (`--views` in tokens.css). */
+/** The rail of views' width (`--views` in tokens.css), followed as its names are shown or hidden. */
 function viewsWidth(): number {
+  railLabels();
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--views")) || 64;
 }
 

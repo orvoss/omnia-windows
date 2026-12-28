@@ -50,7 +50,7 @@ button {
 
 .button {
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 10px 20px;
   background: var(--accent);
   color: var(--on-accent);
@@ -74,7 +74,7 @@ button {
 .field {
   width: 100%;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   padding: 10px 12px;
   background: transparent;
   outline: none;
@@ -93,7 +93,7 @@ button {
 }
 :root:not(.macos) ::-webkit-scrollbar-thumb {
   background: var(--surface-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-s);
 }
 
 /* Windows 11: the window is transparent with Mica behind it (app/src/desktop.rs `apply_mica`), which shows through

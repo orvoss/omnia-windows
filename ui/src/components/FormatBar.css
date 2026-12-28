@@ -8,10 +8,10 @@
   height: 28px;
   padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 .format-button:hover {
   background: var(--hover);
@@ -28,9 +28,9 @@
 }
 .format-button.code {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .format-button.link {
   text-decoration: underline;
-  font-size: 13px;
+  font-size: var(--text-s);
 }

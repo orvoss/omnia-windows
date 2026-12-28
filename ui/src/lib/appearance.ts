@@ -124,7 +124,7 @@ export function tokenOverrides(appearance: Appearance, light: boolean): Record<s
     out["--accent"] = css(accent);
     out["--accent-hover"] = css(lerp(accent, strong, 0.1));
     out["--accent-pressed"] = css(lerp(accent, strong, 0.2));
-    out["--selected"] = css({ ...accent, a: Math.round(255 * 0.25) });
+    out["--selected"] = css({ ...accent, a: Math.round(255 * 0.16) });
     out["--badge"] = css(accent);
     out["--on-accent"] = contentOn(appearance.accent!);
   }

@@ -13,7 +13,7 @@
   width: 76px;
   padding: 4px 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   background: transparent;
   color: var(--text);
   display: flex;
@@ -39,7 +39,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .story-name.seen {
   color: var(--text-secondary);

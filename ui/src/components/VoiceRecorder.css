@@ -12,7 +12,7 @@
   align-items: center;
   gap: 10px;
   padding: 0 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--surface);
   overflow: hidden;
 }
@@ -54,7 +54,7 @@
 .voice-hint {
   flex: none;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .voice-button {
   touch-action: none;

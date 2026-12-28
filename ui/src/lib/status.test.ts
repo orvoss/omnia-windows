@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NetworkHealth, ServerStatus } from "./core";
-import { STALE_MS, alertText, linkHealth, overallHealth, serverHealth, serverText, stateText, statusAlert } from "./status";
+import { STALE_MS, alertText, linkHealth, overallHealth, serverHealth, serverText, stateText, statusAlerts, type StatusAlert } from "./status";
 
 const now = 1_000_000_000;
 const health = (state: NetworkHealth["state"], extra: Partial<NetworkHealth> = {}): NetworkHealth => ({
@@ -34,7 +34,9 @@ describe("overallHealth", () => {
   });
 });
 
-describe("statusAlert", () => {
+const statusAlert = (...args: Parameters<typeof statusAlerts>): StatusAlert | null => statusAlerts(...args)[0] ?? null;
+
+describe("statusAlerts", () => {
   it("picks the first network needing attention in omnia's order and skips dismissed ones", () => {
     const s = status({ telegram: health("needsLogin"), whatsapp: health("bridgeDown"), signal: health("connected") });
     const first = statusAlert(s, new Set())!;
@@ -77,5 +79,12 @@ describe("serverHealth", () => {
     expect(serverHealth(status({ instagram: health("needsLogin") }), "running", now)).toBe("good");
     expect(serverHealth(status({}, now - STALE_MS - 1), "running", now)).toBe("problem");
     expect(serverHealth(undefined, "running", now)).toBe("unknown");
+  });
+});
+
+describe("the order of the alerts", () => {
+  it("puts a network that stopped before one that has only gone quiet", () => {
+    const alerts = statusAlerts(status({ whatsapp: health("quiet"), telegram: health("needsLogin") }), new Set());
+    expect(alerts.map((a) => a.network)).toEqual(["telegram", "whatsapp"]);
   });
 });

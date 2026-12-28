@@ -12,7 +12,7 @@
   flex: 1;
   min-width: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 8px 14px;
   background: var(--canvas);
   outline: none;
@@ -27,7 +27,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  font-size: 20px;
+  font-size: var(--text-xl);
   line-height: 1;
   padding: 0;
 }
@@ -47,7 +47,7 @@
 .ep-tab {
   width: 32px;
   height: 32px;
-  font-size: 18px;
+  font-size: var(--text-xl);
   filter: grayscale(0.6);
 }
 .ep-tab:hover {
@@ -64,7 +64,7 @@
   z-index: 1;
   padding: 6px 4px 4px;
   background: var(--surface);
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--text-secondary);
 }
 .ep-section {
@@ -82,9 +82,9 @@
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: transparent;
-  font-size: 24px;
+  font-size: var(--text-2xl);
   line-height: 1;
   padding: 0;
 }
@@ -111,7 +111,7 @@
   z-index: 20;
   max-width: 372px;
   padding: 10px;
-  border-radius: 14px;
+  border-radius: var(--radius-l);
   background: var(--surface-strong);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
 }

@@ -8,6 +8,7 @@ import { NETWORKS } from "../lib/networks";
 import {
   HEALTH_TEXT,
   alertText,
+  isMildAlert,
   linkHealth,
   linkStateText,
   overallHealth,
@@ -15,11 +16,12 @@ import {
   serverText,
   staleAt,
   stateText,
-  statusAlert,
+  statusAlerts,
 } from "../lib/status";
 import { dismissAlert, session } from "../lib/session";
 import { Icon } from "./Icon";
 import { NetworkBadge } from "./NetworkBadge";
+import type { Notice } from "./Notices";
 import "./Status.css";
 
 const status = () => session.settings.status as ServerStatus | undefined;
@@ -74,6 +76,7 @@ export function AccountsButton() {
         }}
       >
         <Icon name="accounts" />
+        <span class="rail-label">Accounts</span>
         <span class={`health-dot rail-health ${health()}`} />
       </button>
       <Show when={panelOpen()}>
@@ -518,26 +521,17 @@ function StatusPanel(props: { now: number; initialNetwork: Network | null; onClo
   );
 }
 
-/** Beeper's "Instagram Disconnected" banner over the list, for the first network needing attention not closed. */
-export function StatusBanner() {
-  const alert = () => statusAlert(status(), session.dismissedAlerts());
-  return (
-    <Show when={alert()}>
-      {(a) => (
-        <div class="status-banner" classList={{ quiet: a().health.state === "quiet" || a().health.state === "phoneNeeded" }} role="status">
-          <NetworkBadge network={a().network} size={22} outline={false} />
-          <span class="status-banner-text">{alertText(a())}</span>
-          <button
-            class="status-banner-action"
-            onClick={() => (a().health.state === "needsLogin" ? void logIn(a().network) : openStatusPanel(a().network))}
-          >
-            {a().health.state === "needsLogin" ? "Log in" : "Details"}
-          </button>
-          <button class="icon-button small" aria-label="Close" title="Close" onClick={() => dismissAlert(a().key)}>
-            <Icon name="close" size={16} />
-          </button>
-        </div>
-      )}
-    </Show>
-  );
+/** The networks that need attention, for the chat list's notices. */
+export function statusNotices(): Notice[] {
+  return statusAlerts(status(), session.dismissedAlerts()).map((a) => ({
+    key: a.key,
+    network: a.network,
+    text: alertText(a),
+    tone: isMildAlert(a) ? "warning" : "problem",
+    action:
+      a.health.state === "needsLogin"
+        ? { label: "Log in", onSelect: () => void logIn(a.network) }
+        : { label: "Details", onSelect: () => openStatusPanel(a.network) },
+    onDismiss: () => dismissAlert(a.key),
+  }));
 }

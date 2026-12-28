@@ -8,7 +8,7 @@
   --surface: #1b1b23; /* bgSubtleSecondary, OmniaDark.surface */
   --surface-strong: #24242d; /* bgSubtlePrimary, OmniaDark.raised */
   --hover: rgba(255, 255, 255, 0.06);
-  --selected: #22006b; /* bgAccentSelected */
+  --selected: rgba(145, 113, 249, 0.16); /* a tint of the accent, quieter than Element's bgAccentSelected */
   --text: #ebeef2; /* textPrimary */
   --text-secondary: #808994; /* textSecondary */
   --divider: rgba(235, 238, 242, 0.08); /* thin dividers from the text */
@@ -28,12 +28,34 @@
 
   /* Fallback stack for engines without COLRv1 support (notably WKWebView on macOS, which falls back to Apple Color Emoji). */
   --font: "Google Sans Text", "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif;
+  /* Text sizes: 2xs for badges and marks, xs and s for secondary text, md for messages and controls, l for names and
+     titles, xl for a screen's title; 2xl and 3xl are for big numbers and emoji. */
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-s: 13px;
+  --text-md: 14px;
+  --text-l: 15px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --text-3xl: 40px;
+  /* Corners: s for what's inside a control, m for controls and rows, l for cards, menus and dialogs. */
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
+  --radius-pill: 999px;
   --avatar: 46px;
   --radius-bubble: 20px;
   --radius-joined: 6px; /* the corners where a group's bubbles meet */
   --views: 64px; /* the rail of views */
   --chat-width: 960px; /* the most the messages and the message box take on a wide window */
   --rail: 340px; /* the chat list */
+}
+
+/* The rail with its names shown (lib/railLabels.ts); under 1000 px it keeps to icons. */
+@media (min-width: 1000px) {
+  :root.rail-labels {
+    --views: 184px;
+  }
 }
 
 /* Where COLRv1 is supported (WebView2 / Chromium), put the bundled Noto Color Emoji first: its unicode-range

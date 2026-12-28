@@ -11,11 +11,14 @@ const KEY = "omnia.railHiddenViews";
 export const ALWAYS_SHOWN: readonly View[] = ["inbox"];
 
 /**
- * Off the rail until the user has put it there: the phone's Spaces sheet doesn't list Hidden any more (holding the
+ * Off the rail until the user has put them there: the rail starts with Inbox, Archive and Reminders, and its More
+ * button lists the rest. A rail that was already chosen (or synced) stays as it is.
+ *
+ * Hidden isn't in More either: the phone's Spaces sheet doesn't list Hidden any more (holding the
  * title opens it), but a bottom bar that already has it keeps it. Someone who has chosen their rail (saved a setting
  * that doesn't hide Hidden) has it on already.
  */
-export const OFF_BY_DEFAULT: readonly View[] = ["hidden"];
+export const OFF_BY_DEFAULT: readonly View[] = ["sendLater", "requests", "lowPriority", "codes", "people", "hidden"];
 
 /** Default desktop order of views when no synced `bottom_bar.views` exists yet. */
 export const DEFAULT_ORDER: readonly View[] = [

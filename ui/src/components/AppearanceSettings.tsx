@@ -21,7 +21,7 @@ import { ThemePicker } from "./ThemePicker";
 import { OPEN_VSX_THEMES_URL, ThemeMarketplaceDialog } from "./ThemeMarketplaceDialog";
 import { openContextMenu } from "../lib/overlays";
 import { reactionAnimation, setReactionAnimation } from "../lib/reactionBurst";
-import { cleanLayout, setCleanLayout } from "../lib/layoutStyle";
+import { compactList, setCompactList } from "../lib/listDensity";
 import { systemThemeLabel } from "../lib/platform";
 import "./AppearanceSettings.css";
 
@@ -530,16 +530,16 @@ export function AppearanceSettings(props: { theme: Theme; onTheme: (theme: Theme
               onChange={(e) => setReactionAnimation(e.currentTarget.checked ? "google" : "classic")}
             />
           </label>
-          <label class="settings-switch" id="setting-appearance-clean">
+          <label class="settings-switch" id="setting-appearance-compact">
             <span class="settings-switch-text">
-              Clean Layout
-              <small>On: pinned chats without a message bubble, no lines between chats, quotes inside replies. Off: Beeper's look.</small>
+              Compact Chat List
+              <small>Shorter rows, so more chats fit.</small>
             </span>
-            <input type="checkbox" role="switch" checked={cleanLayout()} onChange={(e) => setCleanLayout(e.currentTarget.checked)} />
+            <input type="checkbox" role="switch" checked={compactList()} onChange={(e) => setCompactList(e.currentTarget.checked)} />
           </label>
         </div>
         <p class="settings-note">
-          Light or dark, colours, the colour theme and imported and saved themes are synced with your phone. The layout and the reaction animations are this
+          Light or dark, colours, the colour theme and imported and saved themes are synced with your phone. The compact list and the reaction animations are this
           computer's.
         </p>
       </section>

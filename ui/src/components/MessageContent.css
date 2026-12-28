@@ -4,10 +4,10 @@
   min-width: 34px;
   padding: 2px 6px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   background: rgba(127, 127, 127, 0.25);
   color: inherit;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -18,16 +18,16 @@
   justify-content: space-between;
 }
 .audio-failed-text {
-  font-size: 13px;
+  font-size: var(--text-s);
   opacity: 0.8;
 }
 .audio-open {
   padding: 4px 10px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   background: rgba(127, 127, 127, 0.25);
   color: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 .audio-open:hover {

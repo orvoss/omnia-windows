@@ -23,7 +23,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 6px;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
   background: var(--surface-strong);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.28);
@@ -51,10 +51,10 @@
   gap: 10px;
   text-align: left;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   padding: 7px 10px;
   background: transparent;
-  font-size: 13.5px;
+  font-size: var(--text-s);
   line-height: 1.35;
   white-space: nowrap;
   transition: background-color 0.1s ease, color 0.1s ease;
@@ -109,7 +109,7 @@
   max-width: min(480px, calc(100% - 32px));
   transform: translateX(-50%);
   padding: 10px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   background: var(--surface-strong);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   border: 1px solid var(--divider);
@@ -120,7 +120,7 @@
 
 .context-caption {
   padding: 6px 10px 5px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--text-secondary);
   overflow: hidden;
@@ -133,7 +133,7 @@
   flex: none;
   width: 30px;
   height: 17px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--text) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
   position: relative;
@@ -182,7 +182,7 @@
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--surface-strong);
   color: var(--text-secondary);
 }
@@ -212,7 +212,7 @@
   gap: 12px;
   padding: 6px 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   background: transparent;
   text-align: left;
 }
@@ -258,7 +258,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  font-size: 22px;
+  font-size: var(--text-xl);
   line-height: 1;
 }
 .context-menu .reaction-choice {
@@ -291,7 +291,7 @@
   overflow: auto;
   margin: 0;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--canvas);
   font: 12px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
   white-space: pre-wrap;
@@ -305,7 +305,7 @@
 /* The merge picker: sections, the chat's own rooms with Take out */
 .picker-section {
   margin: 10px 8px 2px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -318,7 +318,7 @@
 .picker-take-out {
   flex: none;
   padding: 4px 10px;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .picker-unmerge {
   display: flex;
@@ -342,7 +342,7 @@
   align-items: center;
   gap: 10px;
   padding: 6px 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-s);
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -366,7 +366,7 @@
 .picker-sub {
   display: block;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -378,12 +378,12 @@
 }
 .new-chat .new-chat-invites {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .new-chat .settings-note {
   padding: 8px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 /* Report a problem. */
@@ -402,7 +402,7 @@
   gap: 8px;
   margin-top: 10px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
   cursor: pointer;
 }
 .bug-report .bug-logs input {
@@ -414,19 +414,19 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   background: var(--surface-strong);
 }
 .bug-report .bug-crash code {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }
 
 /* Settings → Translation's Gemini key dialog: the note, and the key test's answer. */
 .dialog .gemini-note {
-  font-size: 13px;
+  font-size: var(--text-s);
   opacity: 0.8;
 }
 .dialog .gemini-test {
@@ -437,7 +437,7 @@
   margin-bottom: 8px;
 }
 .dialog .gemini-result {
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .dialog .gemini-result small {
   display: block;
@@ -452,7 +452,7 @@
 .merge-review-note {
   margin: 4px 0 8px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 .merge-group {
   padding: 6px 0 8px;
@@ -493,11 +493,11 @@
   margin-left: auto;
   flex: none;
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--radius-s);
   border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
   background: color-mix(in srgb, var(--text) 5%, transparent);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 500;
   line-height: 1.4;
   letter-spacing: 0.01em;

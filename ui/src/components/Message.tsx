@@ -33,7 +33,6 @@ import { canBeSelected, extendMessageSelection, isMessageSelected, isSelectingMe
 import { HIDDEN_IN_THREAD, barActions, isMessageKey, isTyping, keyTitle, messageKeyAction } from "../lib/messageKeys";
 import { anchorOf, openReactPicker, openReactPopover, reactPopover } from "../lib/reactPopover";
 import type { MessageActions } from "../lib/core";
-import { cleanLayout } from "../lib/layoutStyle";
 import { TelegramButtons } from "./TelegramButtons";
 import { TelegramPostFooter } from "./TelegramPostFooter";
 import { ReactionBurst, createReactionBurst } from "./ReactionBurst";
@@ -263,8 +262,8 @@ export function Message(props: {
   const bare = () => e().onlyEmoji || e().content.type === "sticker";
   // A new reaction's animation over the bubble.
   const burst = createReactionBurst(e);
-  // The clean layout quotes the message inside the reply's bubble (a picture or sticker has no text to put it above).
-  const quoteInside = () => cleanLayout() && !media() && !bare();
+  // The quoted message goes inside the reply's bubble (a picture or sticker has no text to put it above).
+  const quoteInside = () => !media() && !bare();
 
   function menu(ev: MouseEvent) {
     ev.preventDefault();
