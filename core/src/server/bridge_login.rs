@@ -26,13 +26,13 @@ pub struct ServerLogins {
     api: ServerApi,
     /// Only a positive answer is kept: the server may be unreachable now and fine later.
     available: Mutex<Option<Vec<String>>>,
-    /// Whether the login browser service answered, kept like `available`.
-    login_browser: Mutex<bool>,
+    /// The bridges the login browser service signs in to, kept like `available`.
+    login_browser: Mutex<Vec<String>>,
 }
 
 impl ServerLogins {
     pub fn new(api: ServerApi) -> Self {
-        ServerLogins { api, available: Mutex::new(None), login_browser: Mutex::new(false) }
+        ServerLogins { api, available: Mutex::new(None), login_browser: Mutex::new(Vec::new()) }
     }
 
     /// The answer's body, or a [`BridgeError`] with the bridge's own message.
@@ -97,7 +97,7 @@ impl BridgeLogins for ServerLogins {
 
     fn clear_cache(&self) {
         *self.available.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        *self.login_browser.lock().unwrap_or_else(|e| e.into_inner()) = false;
+        self.login_browser.lock().unwrap_or_else(|e| e.into_inner()).clear();
     }
 
     async fn accounts(&self, bridge: &str) -> BridgeResult<Vec<BridgeAccount>> {
@@ -143,7 +143,8 @@ impl BridgeLogins for ServerLogins {
     }
 
     async fn discord_token(&self, token: &str) -> BridgeResult<()> {
-        self.request(reqwest::Method::POST, "discord/v1/login/token", Some(json!({"token": token})), DEFAULT_TIMEOUT)
+        // The server watches the new login for a while before it says it worked.
+        self.request(reqwest::Method::POST, "discord/v1/login/token", Some(json!({"token": token})), STEP_TIMEOUT)
             .await
             .map(|_| ())
     }
@@ -169,16 +170,20 @@ impl BridgeLogins for ServerLogins {
         Ok(parse_contacts(&body, "contacts"))
     }
 
-    async fn login_browser_available(&self) -> bool {
-        if *self.login_browser.lock().unwrap_or_else(|e| e.into_inner()) {
-            return true;
+    async fn login_browser_available(&self, bridge: &str) -> BridgeResult<bool> {
+        if self.login_browser.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|b| b == bridge) {
+            return Ok(true);
         }
-        let up = self.request_at(reqwest::Method::GET, "login-browser/", None, Duration::from_secs(8)).await.is_ok();
-        // Only a positive answer is kept, like `available`.
-        if up {
-            *self.login_browser.lock().unwrap_or_else(|e| e.into_inner()) = true;
-        }
-        up
+        let bridges = match self.request_at(reqwest::Method::GET, "login-browser/", None, Duration::from_secs(8)).await {
+            // Its health check lists the bridges it signs in to, like `provision`'s.
+            Ok(body) => parse_bridges(&body),
+            // Not found: the server doesn't run it.
+            Err(e) if e.status == Some(404) => return Ok(false),
+            Err(e) => return Err(e),
+        };
+        let listed = bridges.iter().any(|b| b == bridge);
+        *self.login_browser.lock().unwrap_or_else(|e| e.into_inner()) = bridges;
+        Ok(listed)
     }
 
     async fn open_login_browser(

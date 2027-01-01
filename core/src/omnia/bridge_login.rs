@@ -261,8 +261,10 @@ pub trait BridgeLogins: Send + Sync {
     /// Whether the server runs omnia's login browser (its `login-browser` service): a browser on the server that a
     /// cookies step's website is signed in on instead of a webview on this computer, so the session the bridge gets
     /// was made on the same machine, IP and user agent as the bridge (Facebook locked the account otherwise).
-    async fn login_browser_available(&self) -> bool {
-        false
+    /// Only true when it can sign in to `bridge`'s website (an older server's can't do Discord's); an error when the
+    /// server couldn't be asked, which doesn't mean it has none.
+    async fn login_browser_available(&self, _bridge: &str) -> BridgeResult<bool> {
+        Ok(false)
     }
     /// Opens `step`'s website in the login browser at `width` x `height` screen pixels (the window that shows it).
     async fn open_login_browser(
@@ -301,6 +303,27 @@ pub const LOGIN_BROWSER_DENSITY: f32 = 1.0;
 /// Bridges whose cookies step signs in in omnia's login browser on the server, when it's set up, so the website sees
 /// the sign-in on the IP the bridge then uses (owner, 2026-11-06 Messenger; 2026-11-10 Instagram and LinkedIn too).
 pub const LOGIN_BROWSER_BRIDGES: &[&str] = &["meta", "instagram", "linkedin"];
+
+/// The login browser's value with the account's token, after [`discord_browser_step`].
+pub const DISCORD_TOKEN_FIELD: &str = "token";
+
+/// Discord's website for the login browser: its older bridge has no login steps, so the server knows the page and reads
+/// [`DISCORD_TOKEN_FIELD`] from it by itself (2026-12-31: Discord ends a login made on another computer as soon as the
+/// bridge uses it).
+fn discord_browser_step() -> LoginStep {
+    LoginStep::Cookies {
+        login_id: None,
+        step_id: "discord".into(),
+        instructions: String::new(),
+        url: String::new(),
+        user_agent: None,
+        initial_cookies: Vec::new(),
+        fields: Vec::new(),
+        extract_js: None,
+        wait_for_url_pattern: None,
+        hidden: false,
+    }
+}
 
 /// The body of the login browser's `open`: the step's website and what to read from it, and the window's size.
 pub fn login_browser_open_body(bridge: &str, step: &LoginStep, width: u32, height: u32, density: f32) -> Value {
@@ -653,6 +676,11 @@ pub fn parse_error(body: Option<&str>, status: u16) -> BridgeError {
     }
 }
 
+/// A cookies step that hasn't been submitted yet.
+fn cookies_content(step: &LoginStep, via_server: bool, view_url: Option<String>) -> LoginContent {
+    LoginContent::Cookies { step: step.clone(), submitting: false, error: None, via_server, view_url }
+}
+
 /// What the login window shows.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -822,6 +850,14 @@ impl Inner {
                 let Some(LoginContent::Cookies { step, submitting: false, via_server, view_url, .. }) = self.current() else {
                     return;
                 };
+                if self.network == Network::Discord {
+                    // Its older bridge has no steps to submit to: it takes the token itself.
+                    match values.get(DISCORD_TOKEN_FIELD).and_then(Value::as_str).filter(|t| !t.trim().is_empty()) {
+                        Some(token) => self.on_event(LoginEvent::DiscordToken { token: token.to_owned() }),
+                        None => self.set(LoginContent::Error { message: None, unsupported: false }),
+                    }
+                    return;
+                }
                 self.set(LoginContent::Cookies { step: step.clone(), submitting: true, error: None, via_server, view_url });
                 let (logins, login_id) = (self.logins.clone(), self.login_id_for(&step));
                 let refused = step.clone();
@@ -868,18 +904,35 @@ impl Inner {
                 self.cancel_open_login();
                 self.restart();
             }
-            LoginEvent::DiscordWeb => self.set(LoginContent::DiscordWeb { submitting: false }),
+            LoginEvent::DiscordWeb => {
+                // Discord ends a login made on this computer once the bridge uses it from the server (2026-12-30), so
+                // it's made on the server; this computer's webview is only for servers whose login browser can't. A
+                // server that couldn't be asked is an error: a login made here would only be ended.
+                self.set(LoginContent::Loading);
+                let this = self.clone();
+                let job = tokio::spawn(async move {
+                    match this.logins.login_browser_available(bridge).await {
+                        Ok(true) => this.run_login_browser(discord_browser_step()).await,
+                        Ok(false) => this.set(LoginContent::DiscordWeb { submitting: false }),
+                        Err(e) => this.set(LoginContent::error(e.message)),
+                    }
+                });
+                self.set_job(job.abort_handle());
+            }
             LoginEvent::DiscordPaste => self.set(LoginContent::DiscordToken { submitting: false, error: None }),
             LoginEvent::DiscordToken { token } => {
                 let token = token.trim().trim_matches('"').to_owned();
                 if token.is_empty() {
                     return;
                 }
-                let from_web = matches!(self.current(), Some(LoginContent::DiscordWeb { .. }));
-                self.set(if from_web {
-                    LoginContent::DiscordWeb { submitting: true }
-                } else {
-                    LoginContent::DiscordToken { submitting: true, error: None }
+                let current = self.current();
+                let from_web = matches!(current, Some(LoginContent::DiscordWeb { .. } | LoginContent::Cookies { .. }));
+                self.set(match current {
+                    Some(LoginContent::DiscordWeb { .. }) => LoginContent::DiscordWeb { submitting: true },
+                    Some(LoginContent::Cookies { step, via_server, view_url, .. }) => {
+                        LoginContent::Cookies { step, submitting: true, error: None, via_server, view_url }
+                    }
+                    _ => LoginContent::DiscordToken { submitting: true, error: None },
                 });
                 let this = self.clone();
                 let job = tokio::spawn(async move {
@@ -1013,62 +1066,59 @@ impl Inner {
     /// values are submitted when it has them.
     fn show_cookies(self: &Arc<Self>, step: LoginStep) {
         let bridge = self.bridge();
-        let shown = step.clone();
-        let content = move |via_server: bool, view_url: Option<String>| LoginContent::Cookies {
-            step: shown.clone(),
-            submitting: false,
-            error: None,
-            via_server,
-            view_url,
-        };
         if !LOGIN_BROWSER_BRIDGES.contains(&bridge) {
-            self.set(content(false, None));
+            self.set(cookies_content(&step, false, None));
             return;
         }
         self.set(LoginContent::Loading);
         let this = self.clone();
         let job = tokio::spawn(async move {
-            if !this.logins.login_browser_available().await {
-                this.set(content(false, None));
-                return;
-            }
-            this.set(content(true, None));
-            let opened = this
-                .logins
-                .open_login_browser(bridge, &step, LOGIN_BROWSER_WIDTH, LOGIN_BROWSER_HEIGHT, LOGIN_BROWSER_DENSITY)
-                .await;
-            let session = match opened {
-                Ok(session) => session,
-                Err(e) => return this.set(LoginContent::error(e.message)),
-            };
-            let closed = {
-                let mut state = this.state.lock().unwrap_or_else(|e| e.into_inner());
-                if !state.closed {
-                    state.browser_session = Some(session.id.clone());
-                }
-                state.closed
-            };
-            if closed {
-                let _ = this.logins.close_login_browser(&session.id).await;
-                return;
-            }
-            this.set(content(true, Some(session.view_url.clone())));
-            // Long polls until the website is signed in; its values then go to the bridge like a webview's.
-            loop {
-                match this.logins.await_login_browser(&session.id).await {
-                    Ok(Some(values)) => {
-                        this.state.lock().unwrap_or_else(|e| e.into_inner()).browser_session = None;
-                        return this.on_event(LoginEvent::SubmitCookies { values });
-                    }
-                    Ok(None) => {}
-                    Err(e) => {
-                        this.state.lock().unwrap_or_else(|e| e.into_inner()).browser_session = None;
-                        return this.set(LoginContent::error(e.message));
-                    }
-                }
+            if this.logins.login_browser_available(bridge).await.unwrap_or(false) {
+                this.run_login_browser(step).await;
+            } else {
+                this.set(cookies_content(&step, false, None));
             }
         });
         self.set_job(job.abort_handle());
+    }
+
+    /// Opens `step`'s website in the server's login browser, shows it, and submits its values once signed in.
+    async fn run_login_browser(self: &Arc<Self>, step: LoginStep) {
+        self.set(cookies_content(&step, true, None));
+        let opened = self
+            .logins
+            .open_login_browser(self.bridge(), &step, LOGIN_BROWSER_WIDTH, LOGIN_BROWSER_HEIGHT, LOGIN_BROWSER_DENSITY)
+            .await;
+        let session = match opened {
+            Ok(session) => session,
+            Err(e) => return self.set(LoginContent::error(e.message)),
+        };
+        let closed = {
+            let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            if !state.closed {
+                state.browser_session = Some(session.id.clone());
+            }
+            state.closed
+        };
+        if closed {
+            let _ = self.logins.close_login_browser(&session.id).await;
+            return;
+        }
+        self.set(cookies_content(&step, true, Some(session.view_url.clone())));
+        // Long polls until the website is signed in; its values then go to the bridge like a webview's.
+        loop {
+            match self.logins.await_login_browser(&session.id).await {
+                Ok(Some(values)) => {
+                    self.state.lock().unwrap_or_else(|e| e.into_inner()).browser_session = None;
+                    return self.on_event(LoginEvent::SubmitCookies { values });
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    self.state.lock().unwrap_or_else(|e| e.into_inner()).browser_session = None;
+                    return self.set(LoginContent::error(e.message));
+                }
+            }
+        }
     }
 
     fn complete(&self, instructions: String) {
@@ -1239,6 +1289,8 @@ mod tests {
         hang_wait: bool,
         calls: Mutex<Vec<String>>,
         login_browser: bool,
+        /// Why the server couldn't be asked for its login browser.
+        login_browser_error: Option<&'static str>,
         /// What the login browser's waits answer, in turn: `None` while not signed in.
         browser_values: Mutex<VecDeque<Option<Map<String, Value>>>>,
     }
@@ -1294,8 +1346,8 @@ mod tests {
             self.calls.lock().unwrap_or_else(|e| e.into_inner()).push("discord".into());
             Ok(())
         }
-        async fn login_browser_available(&self) -> bool {
-            self.login_browser
+        async fn login_browser_available(&self, _: &str) -> BridgeResult<bool> {
+            self.login_browser_error.map_or(Ok(self.login_browser), |e| Err(BridgeError::new(e)))
         }
         async fn open_login_browser(&self, bridge: &str, _: &LoginStep, width: u32, height: u32, _: f32) -> BridgeResult<LoginBrowserSession> {
             self.calls.lock().unwrap_or_else(|e| e.into_inner()).push(format!("open {bridge} {width}x{height}"));
@@ -1445,6 +1497,36 @@ mod tests {
         settle().await;
         assert_eq!(model.content(), LoginContent::Complete { instructions: String::new() });
         assert_eq!(logins.calls(), ["discord"]);
+    }
+
+    #[tokio::test]
+    async fn discord_signs_in_in_the_servers_login_browser() {
+        let mut values = Map::new();
+        values.insert("token".into(), Value::String("tok".into()));
+        let logins = Arc::new(FakeLogins {
+            login_browser: true,
+            browser_values: Mutex::new(VecDeque::from([None, Some(values)])),
+            ..Default::default()
+        });
+        let (model, _) = login_model(Network::Discord, &logins);
+        model.on_event(LoginEvent::DiscordWeb);
+        settle().await;
+        assert_eq!(model.content(), LoginContent::Complete { instructions: String::new() });
+        assert_eq!(logins.calls(), ["open discord 900x720", "await s1", "await s1", "discord"]);
+    }
+
+    #[tokio::test]
+    async fn discord_signs_in_on_this_computer_only_when_the_server_cant() {
+        let (model, _) = login_model(Network::Discord, &Arc::new(FakeLogins::default()));
+        model.on_event(LoginEvent::DiscordWeb);
+        settle().await;
+        assert_eq!(model.content(), LoginContent::DiscordWeb { submitting: false });
+        // A server that couldn't be asked isn't one that can't.
+        let unreachable = FakeLogins { login_browser_error: Some("unreachable"), ..Default::default() };
+        let (model, _) = login_model(Network::Discord, &Arc::new(unreachable));
+        model.on_event(LoginEvent::DiscordWeb);
+        settle().await;
+        assert_eq!(model.content(), LoginContent::error("unreachable"));
     }
 
     fn cookies_step(url: &str) -> LoginStep {

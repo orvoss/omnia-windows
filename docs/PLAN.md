@@ -236,6 +236,10 @@ ticked as each is pushed:
       cookies itself, closing the session with the login. Without the service the local webview login is used as
       before. The phone's native keyboard field (7b2727f417) is Android only: the page types through its own hidden
       field on a desktop. Not tried against the real service.
+- [x] Discord's website through the server's login browser too (2027-01-01; the phone's 8a0ebb76f8): Discord ends a login
+      made on another computer once the bridge uses it. Used when the service lists `discord`; its step is empty
+      (`discord_browser_step`, the server knows the page) and its `token` goes to `discord_token`. This computer's webview
+      is only for servers without it; a server that couldn't be asked shows an error. Not tried with a real account.
 - [x] Tidier chat list (one-line preview, grey time when unread, no sender name in a chat named after them) and
       day dividers as small grey pills (f3a18faa89).
       The desktop's rows already had one-line previews centred beside the avatar. New: an unread chat's time stays grey
